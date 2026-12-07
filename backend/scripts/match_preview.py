@@ -14,10 +14,10 @@ from fastembed import TextEmbedding
 from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from app.config import EMBEDDING_MODEL, MATCH_THRESHOLD  # noqa: E402
+from app.config import EMBEDDING_MODEL  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.models import Paper  # noqa: E402
-from app.services.match import normalize, similarity  # noqa: E402
+from app.services.match import MATCH_THRESHOLD, normalize, similarity  # noqa: E402
 
 
 def main() -> None:

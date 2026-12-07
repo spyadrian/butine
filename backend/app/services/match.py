@@ -13,14 +13,14 @@ from app.models import NEWEST_FIRST, PAPER_COLUMNS, Drawer, Paper, Source
 
 
 def paper_text(title, abstract):
-    """The text embedded for a paper; works on strings and on SQL columns."""
+    """The text embedded for a paper, built in SQL from its columns."""
     return title + "\n\n" + abstract
 
 
 def normalize(vector):
     """Unit vector, so that cosine similarity is a dot product."""
     vector = np.asarray(vector, dtype=np.float32)
-    return vector / np.linalg.norm(vector, axis=-1, keepdims=True)
+    return vector / np.linalg.norm(vector)
 
 
 def similarity(embedding):
