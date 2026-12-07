@@ -109,7 +109,7 @@ Spec : [docs/SPEC.md](../docs/SPEC.md). Chaque tâche d'écran (T27 → T34) pas
 
 **Vérification :**
 - [x] Analyse + tests passent
-- [ ] Manuel : aperçu du thème clair et sombre sur l'émulateur
+- [x] Manuel : aperçu du thème clair et sombre sur l'émulateur
 
 **Dépendances :** T23
 **Fichiers :** `mobile/lib/ui/core/theme.dart`, `mobile/assets/fonts/…`, `mobile/pubspec.yaml`, `mobile/test/ui/core/theme_test.dart`, `mobile/lib/main.dart`
@@ -166,7 +166,7 @@ Spec : [docs/SPEC.md](../docs/SPEC.md). Chaque tâche d'écran (T27 → T34) pas
 
 **Vérification :**
 - [x] Analyse + tests (view model et widget, faux repository)
-- [ ] Manuel : désinstaller, relancer, vérifier l'utilisateur en base
+- [x] Manuel : désinstaller, relancer, vérifier l'utilisateur en base
 
 **Dépendances :** T24, T25
 **Fichiers :** `mobile/lib/data/device_store.dart`, `mobile/lib/data/repositories/user_repository.dart`, `mobile/lib/ui/onboarding/…`, `mobile/lib/main.dart`, `mobile/test/ui/onboarding/…`
@@ -182,7 +182,7 @@ Spec : [docs/SPEC.md](../docs/SPEC.md). Chaque tâche d'écran (T27 → T34) pas
 
 **Vérification :**
 - [x] Analyse + tests (validation, `403`)
-- [ ] Manuel : créer un tiroir en `free`, puis un 2ᵉ refusé
+- [x] Manuel : créer un tiroir en `free`, puis un 2ᵉ refusé
 
 **Dépendances :** T26, T27
 **Fichiers :** `mobile/lib/data/repositories/drawer_repository.dart`, `mobile/lib/ui/drawer/new_drawer_screen.dart`, `mobile/lib/ui/drawer/new_drawer_view_model.dart`, `mobile/test/ui/drawer/…`
@@ -194,11 +194,11 @@ Spec : [docs/SPEC.md](../docs/SPEC.md). Chaque tâche d'écran (T27 → T34) pas
 **Critères d'acceptation :**
 - [x] Pagination par 50 sans doublon ni trou ; rafraîchir repart du début
 - [x] Chaque état s'affiche correctement (tests de widget)
-- [ ] Un tiroir créé passe de l'état « reading » à des papiers après un rafraîchissement (≤ 2 min)
+- [x] Un tiroir créé passe de l'état « reading » à des papiers après un rafraîchissement (≤ 2 min)
 
 **Vérification :**
 - [x] Analyse + tests
-- [ ] Manuel : critère de réussite 1 de la spec
+- [x] Manuel : critère de réussite 1 de la spec
 
 **Dépendances :** T28
 **Fichiers :** `mobile/lib/data/repositories/feed_repository.dart`, `mobile/lib/ui/feed/feed_screen.dart`, `mobile/lib/ui/feed/feed_view_model.dart`, `mobile/lib/ui/feed/paper_card.dart`, `mobile/test/ui/feed/…`
@@ -214,7 +214,7 @@ Spec : [docs/SPEC.md](../docs/SPEC.md). Chaque tâche d'écran (T27 → T34) pas
 
 **Vérification :**
 - [x] Analyse + tests
-- [ ] Manuel : critère de réussite 2 de la spec (3 tiroirs en `paid`)
+- [x] Manuel : critère de réussite 2 de la spec (3 tiroirs en `paid`)
 
 **Dépendances :** T29
 **Fichiers :** `mobile/lib/ui/feed/drawer_pills.dart`, `mobile/lib/ui/feed/feed_screen.dart`, `mobile/lib/ui/feed/feed_view_model.dart`, `mobile/lib/ui/feed/paper_card.dart`, `mobile/test/ui/feed/…`
@@ -230,18 +230,18 @@ Spec : [docs/SPEC.md](../docs/SPEC.md). Chaque tâche d'écran (T27 → T34) pas
 
 **Vérification :**
 - [x] Analyse + tests (horloge simulée)
-- [ ] Manuel : critère de réussite 6 de la spec
+- [x] Manuel : critère de réussite 6 de la spec
 
 **Dépendances :** T22, T29
 **Fichiers :** `mobile/lib/data/device_store.dart`, `mobile/lib/ui/feed/feed_view_model.dart`, `mobile/lib/ui/feed/paper_card.dart`, `mobile/test/ui/feed/…`
 **Taille :** S
 
 ### Checkpoint 3
-- [ ] Critères de réussite 1, 2, 3 et 6 de la spec, à la main sur l'émulateur
+- [x] Critères de réussite 1, 2, 3 et 6 de la spec, à la main sur l'émulateur
 - [x] Temps de réponse du feed global noté (avec la base locale) : ~65 ms médian pour 50 papiers, 3 tiroirs, 26 498 papiers en base (2026-11-14)
-- [ ] Revue humaine
+- [x] Revue humaine
 
-Vérifié côté API le 2026-11-14 (reste l'émulateur) : critère 3 (403 en `free`, 201 après `set-plan paid`), 3 tiroirs `ready` en 27 s, feed global avec `prompt_ids`, feed d'un tiroir filtré.
+Vérifié sur l'émulateur le 2026-12-07 (tous les critères de réussite). Avant, côté API le 2026-11-14 : critère 3 (403 en `free`, 201 après `set-plan paid`), 3 tiroirs `ready` en 27 s, feed global avec `prompt_ids`, feed d'un tiroir filtré.
 
 ---
 
@@ -257,7 +257,7 @@ Vérifié côté API le 2026-11-14 (reste l'émulateur) : critère 3 (403 en `fr
 
 **Vérification :**
 - [x] Analyse + tests
-- [ ] Manuel : critère de réussite 4 de la spec
+- [x] Manuel : critère de réussite 4 de la spec
 
 **Dépendances :** T29
 **Fichiers :** `mobile/lib/ui/paper/paper_screen.dart`, `mobile/lib/ui/feed/paper_card.dart`, `mobile/pubspec.yaml`, `mobile/test/ui/paper/…`
@@ -272,7 +272,7 @@ Vérifié côté API le 2026-11-14 (reste l'émulateur) : critère 3 (403 en `fr
 
 **Vérification :**
 - [x] Analyse + tests
-- [ ] Manuel : critère de réussite 5 de la spec
+- [x] Manuel : critère de réussite 5 de la spec
 
 **Dépendances :** T30
 **Fichiers :** `mobile/lib/ui/drawer/drawer_screen.dart`, `mobile/lib/ui/drawer/drawer_view_model.dart`, `mobile/lib/ui/feed/drawer_pills.dart`, `mobile/test/ui/drawer/…`
@@ -287,17 +287,17 @@ Vérifié côté API le 2026-11-14 (reste l'émulateur) : critère 3 (403 en `fr
 
 **Vérification :**
 - [x] Analyse + tests
-- [ ] Manuel : changer le thème, redémarrer l'app
+- [x] Manuel : changer le thème, redémarrer l'app
 
 **Dépendances :** T24
 **Fichiers :** `mobile/lib/ui/settings/…`, `mobile/lib/data/device_store.dart`, `mobile/lib/main.dart`, `mobile/test/ui/settings/…`
 **Taille :** S
 
 ### Checkpoint final
-- [ ] Tous les critères de réussite de docs/SPEC.md remplis (dont le 8 : backend arrêté → erreurs avec « Retry », sans plantage)
+- [x] Tous les critères de réussite de docs/SPEC.md remplis (dont le 8 : backend arrêté → erreurs avec « Retry », sans plantage)
 - [x] Décisions de la spec reportées dans DECISIONS.md
 - [x] CI verte
-- [ ] Revue humaine avant la suite (compte anonyme, paiement)
+- [x] Revue humaine avant la suite (compte anonyme, paiement)
 
 Critère 9 vérifié le 2026-11-14 : 2 auteurs sur 26 498 gardent un antislash (`Fernando L. \Pelayo`, `Mirna D\vzamonja`), du LaTeX invalide déjà présent dans les données d'arXiv. Laissés tels quels : une règle de nettoyage plus large risquerait d'abîmer des noms valides.
 
