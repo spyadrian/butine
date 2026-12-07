@@ -12,3 +12,6 @@ design/logo/renders/
 design/logo/presentation/presentation.html
 design/logo/presentation/spec.json
 design/logo/presentation/slides/
+
+# Local issue tracker (mattpocock skills)
+.scratch/

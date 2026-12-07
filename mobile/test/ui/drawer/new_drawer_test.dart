@@ -12,7 +12,7 @@ class FakeDrawerRepository implements DrawerRepository {
   FakeDrawerRepository({this.failure, this.drawers = const []});
 
   Object? failure;
-  List<PromptOut> drawers;
+  List<DrawerOut> drawers;
   final created = <(String, String, String)>[];
   final deleted = <int>[];
 
@@ -24,24 +24,24 @@ class FakeDrawerRepository implements DrawerRepository {
   }
 
   @override
-  Future<List<PromptOut>> list() async {
+  Future<List<DrawerOut>> list() async {
     if (failure != null) throw failure!;
     return drawers;
   }
 
   @override
-  Future<PromptOut> create({
+  Future<DrawerOut> create({
     required String name,
     required String icon,
-    required String text,
+    required String prompt,
   }) async {
     if (failure != null) throw failure!;
-    created.add((name, icon, text));
-    return PromptOut(
+    created.add((name, icon, prompt));
+    return DrawerOut(
       id: created.length,
       name: name,
       icon: icon,
-      text: text,
+      prompt: prompt,
       createdAt: DateTime(2026, 11, 11),
       status: 'pending',
     );
@@ -63,7 +63,7 @@ void main() {
   group('validation', () {
     NewDrawerViewModel valid() => NewDrawerViewModel(FakeDrawerRepository())
       ..name = 'Batteries'
-      ..text = 'Solid-state electrolytes';
+      ..prompt = 'Solid-state electrolytes';
 
     test('a name and a prompt are enough', () {
       final vm = valid();
@@ -75,9 +75,9 @@ void main() {
       expect((valid()..name = '   ').canSubmit, isFalse);
       expect((valid()..name = 'x' * 25).canSubmit, isFalse);
       expect((valid()..name = '  ${'x' * 24}  ').canSubmit, isTrue);
-      expect((valid()..text = '\n').canSubmit, isFalse);
-      expect((valid()..text = 'x' * 501).canSubmit, isFalse);
-      expect((valid()..text = 'x' * 500).canSubmit, isTrue);
+      expect((valid()..prompt = '\n').canSubmit, isFalse);
+      expect((valid()..prompt = 'x' * 501).canSubmit, isFalse);
+      expect((valid()..prompt = 'x' * 500).canSubmit, isTrue);
     });
 
     test('submit sends trimmed values and refuses invalid ones', () async {
@@ -85,7 +85,7 @@ void main() {
       final vm = NewDrawerViewModel(drawers)
         ..name = ' Batteries '
         ..icon = 'bolt'
-        ..text = ' Solid-state electrolytes\n';
+        ..prompt = ' Solid-state electrolytes\n';
 
       expect(await vm.submit(), isTrue);
       expect(drawers.created.single, (

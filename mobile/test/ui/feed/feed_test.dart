@@ -26,7 +26,7 @@ GlobalFeedPaperOut paper(int i) => GlobalFeedPaperOut(
   fetchedAt: DateTime.utc(2026, 11, 10, 6),
   source: 'arXiv — Computer Science',
   score: 0.8,
-  promptIds: const [1],
+  drawerIds: const [1],
 );
 
 /// Serves [total] papers, newest first, in pages; throws [failure] if set.
@@ -65,12 +65,12 @@ final newDot = find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == 'New',
 );
 
-PromptOut drawer(String status, {int id = 1, String name = 'Batteries'}) =>
-    PromptOut(
+DrawerOut drawer(String status, {int id = 1, String name = 'Batteries'}) =>
+    DrawerOut(
       id: id,
       name: name,
       icon: 'bolt',
-      text: 'Prompt of $name',
+      prompt: 'Prompt of $name',
       createdAt: DateTime.utc(2026, 11, 11),
       status: status,
     );
@@ -85,7 +85,7 @@ Future<FeedViewModel> pumpFeed(
   WidgetTester tester,
   FeedRepository feed, {
   String status = 'ready',
-  List<PromptOut>? drawers,
+  List<DrawerOut>? drawers,
   FakeDeviceStore? store,
 }) async {
   final repo = FakeDrawerRepository(drawers: drawers ?? [drawer(status)]);
@@ -98,7 +98,7 @@ Future<FeedViewModel> pumpFeed(
         '/drawer': (context) => DrawerScreen(
           viewModel: DrawerViewModel(
             repo,
-            ModalRoute.of(context)!.settings.arguments! as PromptOut,
+            ModalRoute.of(context)!.settings.arguments! as DrawerOut,
           ),
         ),
       },
@@ -485,7 +485,7 @@ class _TwoDrawerPaper extends FakeFeedRepository {
     return [
       GlobalFeedPaperOut.fromJson({
         ...p.toJson(),
-        'prompt_ids': [1, 2],
+        'drawer_ids': [1, 2],
       }),
     ];
   }

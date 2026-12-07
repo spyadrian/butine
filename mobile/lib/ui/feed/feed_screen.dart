@@ -100,7 +100,7 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   /// Back to All once the drawer is deleted: its pill and papers are gone.
-  Future<void> _openDrawer(BuildContext context, PromptOut drawer) async {
+  Future<void> _openDrawer(BuildContext context, DrawerOut drawer) async {
     final deleted = await Navigator.of(context)
         .pushNamed('/drawer', arguments: drawer);
     if (deleted == true) await vm.select(null);
@@ -120,7 +120,7 @@ class _FeedScreenState extends State<FeedScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Text(
-        vm.selected?.text ?? '${vm.drawers.length} drawers',
+        vm.selected?.prompt ?? '${vm.drawers.length} drawers',
         style: theme.textTheme.bodyMedium!.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),

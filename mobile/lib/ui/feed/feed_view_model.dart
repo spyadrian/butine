@@ -24,7 +24,7 @@ class FeedViewModel extends ChangeNotifier {
   DateTime? _since;
 
   final List<GlobalFeedPaperOut> papers = [];
-  List<PromptOut> drawers = [];
+  List<DrawerOut> drawers = [];
   int? _selectedId; // null is All
   bool loading = false;
   bool done = false; // the last page came back short
@@ -34,7 +34,7 @@ class FeedViewModel extends ChangeNotifier {
   int _generation = 0;
 
   /// The drawer whose feed is shown; null is All.
-  PromptOut? get selected =>
+  DrawerOut? get selected =>
       drawers.where((d) => d.id == _selectedId).firstOrNull;
 
   /// The pills only make sense with a choice to make.
@@ -46,9 +46,9 @@ class FeedViewModel extends ChangeNotifier {
   );
 
   /// The drawers that kept [paper], named on its card in All only.
-  List<PromptOut> drawersOf(GlobalFeedPaperOut paper) =>
+  List<DrawerOut> drawersOf(GlobalFeedPaperOut paper) =>
       showPills && _selectedId == null
-      ? drawers.where((d) => paper.promptIds.contains(d.id)).toList()
+      ? drawers.where((d) => paper.drawerIds.contains(d.id)).toList()
       : const [];
 
   /// Fetched by Butine since the previous open of the feed.

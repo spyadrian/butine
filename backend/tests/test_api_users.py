@@ -14,7 +14,7 @@ from app.models import User
 
 @pytest.fixture
 def user_client(session):
-    """A bare app with one route behind current_user (prompts will be the first real user)."""
+    """A bare app with one route behind current_user (drawers will be the first real user)."""
     test_app = FastAPI()
 
     @test_app.get("/whoami")

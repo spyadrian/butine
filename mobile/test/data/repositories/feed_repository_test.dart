@@ -63,10 +63,10 @@ void main() {
 
     final page = await feed.page(offset: 50, drawerId: 7);
 
-    expect(calls.single.url.path, '/v1/prompts/7/feed');
+    expect(calls.single.url.path, '/v1/drawers/7/feed');
     expect(calls.single.url.queryParameters, {'limit': '50', 'offset': '50'});
     expect(calls.single.headers['x-user-id'], 'u-1');
     expect(page.single.title, 'Paper 0');
-    expect(page.single.promptIds, [7]);
+    expect(page.single.drawerIds, [7]);
   });
 }

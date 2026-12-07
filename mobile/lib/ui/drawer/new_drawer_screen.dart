@@ -90,7 +90,7 @@ class _NewDrawerScreenState extends State<NewDrawerScreen> {
                     maxLength: maxPromptLength,
                     minLines: 3,
                     maxLines: 6,
-                    onChanged: (v) => vm.update(() => vm.text = v),
+                    onChanged: (v) => vm.update(() => vm.prompt = v),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -109,7 +109,7 @@ class _NewDrawerScreenState extends State<NewDrawerScreen> {
                           label: Text(example),
                           onPressed: () => vm.update(() {
                             _prompt.text = example;
-                            vm.text = example;
+                            vm.prompt = example;
                           }),
                         ),
                     ],

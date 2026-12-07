@@ -86,7 +86,7 @@ class ButineApp extends StatelessWidget {
           '/drawer': (context) => DrawerScreen(
             viewModel: DrawerViewModel(
               drawers,
-              ModalRoute.of(context)!.settings.arguments! as PromptOut,
+              ModalRoute.of(context)!.settings.arguments! as DrawerOut,
             ),
           ),
         },

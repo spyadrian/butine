@@ -28,7 +28,7 @@ void main() {
               'fetched_at': '2026-11-10T08:00:00Z',
               'source': 'arxiv',
               'score': 0.82,
-              'prompt_ids': [3],
+              'drawer_ids': [3],
             },
           ]),
         )
@@ -51,6 +51,6 @@ void main() {
     expect(paper.authors, ['Øystein Kvalvåg']);
     expect(paper.publishedAt.hasNull, isTrue);
     expect(paper.fetchedAt, DateTime.utc(2026, 11, 10, 8));
-    expect(paper.promptIds, [3]);
+    expect(paper.drawerIds, [3]);
   });
 }

@@ -151,10 +151,10 @@
         }
       }
     },
-    "/v1/prompts": {
+    "/v1/drawers": {
       "post": {
-        "summary": "Create Prompt",
-        "operationId": "create_prompt_v1_prompts_post",
+        "summary": "Create Drawer",
+        "operationId": "create_drawer_v1_drawers_post",
         "parameters": [
           {
             "name": "x-user-id",
@@ -172,7 +172,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PromptIn"
+                "$ref": "#/components/schemas/DrawerIn"
               }
             }
           }
@@ -183,7 +183,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PromptOut"
+                  "$ref": "#/components/schemas/DrawerOut"
                 }
               }
             }
@@ -201,8 +201,8 @@
         }
       },
       "get": {
-        "summary": "List Prompts",
-        "operationId": "list_prompts_v1_prompts_get",
+        "summary": "List Drawers",
+        "operationId": "list_drawers_v1_drawers_get",
         "parameters": [
           {
             "name": "x-user-id",
@@ -223,9 +223,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PromptOut"
+                    "$ref": "#/components/schemas/DrawerOut"
                   },
-                  "title": "Response List Prompts V1 Prompts Get"
+                  "title": "Response List Drawers V1 Drawers Get"
                 }
               }
             }
@@ -243,18 +243,18 @@
         }
       }
     },
-    "/v1/prompts/{prompt_id}": {
+    "/v1/drawers/{drawer_id}": {
       "delete": {
-        "summary": "Delete Prompt",
-        "operationId": "delete_prompt_v1_prompts__prompt_id__delete",
+        "summary": "Delete Drawer",
+        "operationId": "delete_drawer_v1_drawers__drawer_id__delete",
         "parameters": [
           {
-            "name": "prompt_id",
+            "name": "drawer_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Prompt Id"
+              "title": "Drawer Id"
             }
           },
           {
@@ -285,18 +285,18 @@
         }
       }
     },
-    "/v1/prompts/{prompt_id}/feed": {
+    "/v1/drawers/{drawer_id}/feed": {
       "get": {
-        "summary": "Prompt Feed",
-        "operationId": "prompt_feed_v1_prompts__prompt_id__feed_get",
+        "summary": "Drawer Feed",
+        "operationId": "drawer_feed_v1_drawers__drawer_id__feed_get",
         "parameters": [
           {
-            "name": "prompt_id",
+            "name": "drawer_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Prompt Id"
+              "title": "Drawer Id"
             }
           },
           {
@@ -343,7 +343,7 @@
                   "items": {
                     "$ref": "#/components/schemas/FeedPaperOut"
                   },
-                  "title": "Response Prompt Feed V1 Prompts  Prompt Id  Feed Get"
+                  "title": "Response Drawer Feed V1 Drawers  Drawer Id  Feed Get"
                 }
               }
             }
@@ -485,6 +485,73 @@
         ],
         "title": "CycleOut"
       },
+      "DrawerIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,40}$",
+            "title": "Icon"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Prompt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "icon",
+          "prompt"
+        ],
+        "title": "DrawerIn"
+      },
+      "DrawerOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "prompt",
+          "created_at",
+          "status"
+        ],
+        "title": "DrawerOut"
+      },
       "FeedPaperOut": {
         "properties": {
           "external_id": {
@@ -624,12 +691,12 @@
             "type": "number",
             "title": "Score"
           },
-          "prompt_ids": {
+          "drawer_ids": {
             "items": {
               "type": "integer"
             },
             "type": "array",
-            "title": "Prompt Ids"
+            "title": "Drawer Ids"
           }
         },
         "type": "object",
@@ -645,7 +712,7 @@
           "fetched_at",
           "source",
           "score",
-          "prompt_ids"
+          "drawer_ids"
         ],
         "title": "GlobalFeedPaperOut"
       },
@@ -734,73 +801,6 @@
           "source"
         ],
         "title": "PaperOut"
-      },
-      "PromptIn": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 24,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z0-9_]{1,40}$",
-            "title": "Icon"
-          },
-          "text": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "icon",
-          "text"
-        ],
-        "title": "PromptIn"
-      },
-      "PromptOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "icon": {
-            "type": "string",
-            "title": "Icon"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "icon",
-          "text",
-          "created_at",
-          "status"
-        ],
-        "title": "PromptOut"
       },
       "SourceOut": {
         "properties": {

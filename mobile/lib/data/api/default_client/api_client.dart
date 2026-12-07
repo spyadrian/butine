@@ -5,11 +5,11 @@ import 'dart:convert' as convert;
 import 'package:http/http.dart' as http;
 
 import '../http_request_options.dart';
+import 'models/drawer_in.dart' as models show DrawerIn;
+import 'models/drawer_out.dart' as models show DrawerOut;
 import 'models/feed_paper_out.dart' as models show FeedPaperOut;
 import 'models/global_feed_paper_out.dart' as models show GlobalFeedPaperOut;
 import 'models/paper_out.dart' as models show PaperOut;
-import 'models/prompt_in.dart' as models show PromptIn;
-import 'models/prompt_out.dart' as models show PromptOut;
 import 'models/source_out.dart' as models show SourceOut;
 import 'models/stats_out.dart' as models show StatsOut;
 import 'models/user_out.dart' as models show UserOut;
@@ -243,15 +243,15 @@ class ApiClient {
     });
   }
 
-  /// List Prompts
-  Future<List<models.PromptOut>> listPrompts({
+  /// List Drawers
+  Future<List<models.DrawerOut>> listDrawers({
     Map<String, Object?> extra = const {},
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
     String? xUserId,
   }) async {
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
-    var _url = Uri.parse(_base + ("/v1/prompts"));
+    var _url = Uri.parse(_base + ("/v1/drawers"));
     final request = http.AbortableRequest(
       "GET",
       _url,
@@ -278,22 +278,22 @@ class ApiClient {
       final Object? value = convert.jsonDecode(text);
       return (value as List<Object?>)
           .map(
-            (item) => models.PromptOut.fromJson(item as Map<String, Object?>),
+            (item) => models.DrawerOut.fromJson(item as Map<String, Object?>),
           )
           .toList();
     });
   }
 
-  /// Create Prompt
-  Future<models.PromptOut> createPrompt({
+  /// Create Drawer
+  Future<models.DrawerOut> createDrawer({
     Map<String, Object?> extra = const {},
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
     String? xUserId,
-    required models.PromptIn body,
+    required models.DrawerIn body,
   }) async {
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
-    var _url = Uri.parse(_base + ("/v1/prompts"));
+    var _url = Uri.parse(_base + ("/v1/drawers"));
     final request = http.AbortableRequest(
       "POST",
       _url,
@@ -320,28 +320,28 @@ class ApiClient {
     }
     return await convert.utf8.decoder.bind(response.stream).join().then((text) {
       final Object? value = convert.jsonDecode(text);
-      return models.PromptOut.fromJson(value as Map<String, Object?>);
+      return models.DrawerOut.fromJson(value as Map<String, Object?>);
     });
   }
 
-  /// Delete Prompt
-  Future<void> deletePrompt({
+  /// Delete Drawer
+  Future<void> deleteDrawer({
     Map<String, Object?> extra = const {},
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
-    required int promptId,
+    required int drawerId,
     String? xUserId,
   }) async {
     if (const {
       '',
       '.',
       '..',
-    }.contains(Uri.encodeComponent(promptId.toString()))) {
+    }.contains(Uri.encodeComponent(drawerId.toString()))) {
       throw ArgumentError('Invalid path segment.');
     }
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
     var _url = Uri.parse(
-      _base + ("/v1/prompts/" + Uri.encodeComponent(promptId.toString())),
+      _base + ("/v1/drawers/" + Uri.encodeComponent(drawerId.toString())),
     );
     final request = http.AbortableRequest(
       "DELETE",
@@ -368,12 +368,12 @@ class ApiClient {
     await response.stream.drain<void>();
   }
 
-  /// Prompt Feed
-  Future<List<models.FeedPaperOut>> promptFeed({
+  /// Drawer Feed
+  Future<List<models.FeedPaperOut>> drawerFeed({
     Map<String, Object?> extra = const {},
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
-    required int promptId,
+    required int drawerId,
     int? limit,
     int? offset,
     String? xUserId,
@@ -382,13 +382,13 @@ class ApiClient {
       '',
       '.',
       '..',
-    }.contains(Uri.encodeComponent(promptId.toString()))) {
+    }.contains(Uri.encodeComponent(drawerId.toString()))) {
       throw ArgumentError('Invalid path segment.');
     }
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
     var _url = Uri.parse(
       _base +
-          ("/v1/prompts/" + Uri.encodeComponent(promptId.toString()) + "/feed"),
+          ("/v1/drawers/" + Uri.encodeComponent(drawerId.toString()) + "/feed"),
     );
     final _query = _httpQuery(<String, Object?>{
       if (limit != null) "limit": limit,

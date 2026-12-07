@@ -17,7 +17,7 @@ class PaperScreen extends StatelessWidget {
   final GlobalFeedPaperOut paper;
 
   /// The drawers that kept it.
-  final List<PromptOut> drawers;
+  final List<DrawerOut> drawers;
 
   /// Opens the paper's page in the browser; swapped out in tests.
   final Future<bool> Function(Uri) openLink;

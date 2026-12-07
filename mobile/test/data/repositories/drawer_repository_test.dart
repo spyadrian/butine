@@ -18,7 +18,7 @@ DrawerRepository drawersAnswering(int status, [List<http.Request>? calls]) =>
               'id': 1,
               'name': 'Batteries',
               'icon': 'bolt',
-              'text': 'Solid-state electrolytes',
+              'prompt': 'Solid-state electrolytes',
               'created_at': '2026-11-11T08:00:00Z',
               'status': 'pending',
             }),
@@ -35,19 +35,20 @@ void main() {
   test('create posts the drawer as the device user', () async {
     final calls = <http.Request>[];
 
-    await drawersAnswering(
-      201,
-      calls,
-    ).create(name: 'Batteries', icon: 'bolt', text: 'Solid-state electrolytes');
+    await drawersAnswering(201, calls).create(
+      name: 'Batteries',
+      icon: 'bolt',
+      prompt: 'Solid-state electrolytes',
+    );
 
     final request = calls.single;
     expect(request.method, 'POST');
-    expect(request.url.path, '/v1/prompts');
+    expect(request.url.path, '/v1/drawers');
     expect(request.headers['x-user-id'], 'u-1');
     expect(jsonDecode(request.body), {
       'name': 'Batteries',
       'icon': 'bolt',
-      'text': 'Solid-state electrolytes',
+      'prompt': 'Solid-state electrolytes',
     });
   });
 
@@ -58,7 +59,7 @@ void main() {
 
     final request = calls.single;
     expect(request.method, 'DELETE');
-    expect(request.url.path, '/v1/prompts/7');
+    expect(request.url.path, '/v1/drawers/7');
     expect(request.headers['x-user-id'], 'u-1');
   });
 
@@ -80,20 +81,20 @@ void main() {
     );
 
     expect(await drawers.list(), isEmpty);
-    expect(calls.single.url.path, '/v1/prompts');
+    expect(calls.single.url.path, '/v1/drawers');
     expect(calls.single.headers['x-user-id'], 'u-1');
   });
 
   test('a 403 means the plan limit is reached', () async {
     expect(
-      drawersAnswering(403).create(name: 'a', icon: 'bolt', text: 'b'),
+      drawersAnswering(403).create(name: 'a', icon: 'bolt', prompt: 'b'),
       throwsA(isA<DrawerLimitReached>()),
     );
   });
 
   test('other failures stay client exceptions', () async {
     expect(
-      drawersAnswering(500).create(name: 'a', icon: 'bolt', text: 'b'),
+      drawersAnswering(500).create(name: 'a', icon: 'bolt', prompt: 'b'),
       throwsA(isA<http.ClientException>()),
     );
   });
