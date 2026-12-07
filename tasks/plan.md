@@ -70,19 +70,19 @@ Détail (critères, vérifications, fichiers) dans [todo.md](todo.md).
 - [x] T31 : signal « New »
 
 ### Checkpoint 3
-- [ ] Critères de réussite 1, 2, 3 et 6 de la spec, à la main sur l'émulateur
-- [ ] Revue humaine
+- [x] Critères de réussite 1, 2, 3 et 6 de la spec, à la main sur l'émulateur
+- [x] Revue humaine
 
 ### Phase 4 : compléments
-- [ ] T32 : détail d'un papier
-- [ ] T33 : détail d'un tiroir + suppression
-- [ ] T34 : réglages + choix du thème
+- [x] T32 : détail d'un papier
+- [x] T33 : détail d'un tiroir + suppression
+- [x] T34 : réglages + choix du thème
 
 ### Checkpoint final
-- [ ] Tous les critères de réussite de docs/SPEC.md remplis
-- [ ] Décisions de la spec reportées dans DECISIONS.md
-- [ ] CI verte
-- [ ] Revue humaine avant la suite (compte anonyme, paiement)
+- [x] Tous les critères de réussite de docs/SPEC.md remplis
+- [x] Décisions de la spec reportées dans DECISIONS.md
+- [x] CI verte
+- [x] Revue humaine avant la suite (compte anonyme, paiement)
 
 ## Risques et mitigations
 | Risque | Impact | Mitigation |
