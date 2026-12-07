@@ -1,6 +1,6 @@
 # Marque — Butine
 
-Résultat de l'entretien de marque du 2026-11-04. Idée : [IDEE.md](IDEE.md), décisions produit : [DECISIONS.md](DECISIONS.md).
+Résultat de l'entretien de marque du 2026-11-04. Idée : [IDEE.md](IDEE.md), décisions : [docs/adr/](adr/).
 Chaque choix a sa raison ; si la raison ne tient plus, le choix peut changer.
 
 Ce document fixe l'intention et, depuis le 2026-11-04, les valeurs finales du logo, des couleurs (y compris l'erreur) et de la police du logotype ; depuis le 2026-11-07, la serif des papiers (Literata).

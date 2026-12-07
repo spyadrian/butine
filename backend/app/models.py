@@ -6,7 +6,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-EMBEDDING_DIM = 384  # granite-embedding-small-english-r2, see docs/DECISIONS.md
+EMBEDDING_DIM = 384  # granite-embedding-small-english-r2, see docs/adr/0005
 
 PROMPT_LIMITS = {"free": 1, "paid": 10}  # the plans, and how many prompts each allows
 
