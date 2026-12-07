@@ -15,6 +15,7 @@ class FeedPaperOut {
     required this.fetchedAt,
     required this.source,
     required this.score,
+    required this.drawerIds,
     this.additionalProperties = const {},
   });
 
@@ -38,6 +39,9 @@ class FeedPaperOut {
       fetchedAt: DateTime.parse(json["fetched_at"] as String).toUtc(),
       source: json["source"] as String,
       score: json["score"] as num,
+      drawerIds: (json["drawer_ids"] as List<Object?>)
+          .map((item) => _readJsonInteger(item))
+          .toList(),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -67,6 +71,8 @@ class FeedPaperOut {
 
   final num score;
 
+  final List<int> drawerIds;
+
   static const _knownKeys = <String>{
     "external_id",
     "version",
@@ -79,6 +85,7 @@ class FeedPaperOut {
     "fetched_at",
     "source",
     "score",
+    "drawer_ids",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -97,6 +104,7 @@ class FeedPaperOut {
     "fetched_at": this.fetchedAt.toUtc().toIso8601String(),
     "source": this.source,
     "score": this.score,
+    "drawer_ids": this.drawerIds.map((item) => item).toList(),
   };
 }
 

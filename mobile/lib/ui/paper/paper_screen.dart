@@ -14,7 +14,7 @@ class PaperScreen extends StatelessWidget {
     this.openLink = launchUrl,
   });
 
-  final GlobalFeedPaperOut paper;
+  final FeedPaperOut paper;
 
   /// The drawers that kept it.
   final List<DrawerOut> drawers;

@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import '../../data/repositories/user_repository_test.dart' show FakeDeviceStore;
 import '../drawer/new_drawer_test.dart' show FakeDrawerRepository;
 
-GlobalFeedPaperOut paper(int i) => GlobalFeedPaperOut(
+FeedPaperOut paper(int i) => FeedPaperOut(
   externalId: 'p$i',
   version: 1,
   title: 'Paper $i',
@@ -22,7 +22,7 @@ GlobalFeedPaperOut paper(int i) => GlobalFeedPaperOut(
   abstract2: 'Abstract',
   categories: const ['cs.LG'],
   link: 'https://arxiv.org/abs/p$i',
-  publishedAt: GlobalFeedPaperOutPublishedAt.fromJson('2026-11-10T00:00:00Z'),
+  publishedAt: FeedPaperOutPublishedAt.fromJson('2026-11-10T00:00:00Z'),
   fetchedAt: DateTime.utc(2026, 11, 10, 6),
   source: 'arXiv — Computer Science',
   score: 0.8,
@@ -47,10 +47,7 @@ class FakeFeedRepository implements FeedRepository {
   Completer<void>? gate;
 
   @override
-  Future<List<GlobalFeedPaperOut>> page({
-    required int offset,
-    int? drawerId,
-  }) async {
+  Future<List<FeedPaperOut>> page({required int offset, int? drawerId}) async {
     offsets.add(offset);
     drawerIds.add(drawerId);
     await gate?.future;
@@ -476,14 +473,11 @@ class _TwoDrawerPaper extends FakeFeedRepository {
   _TwoDrawerPaper() : super(1);
 
   @override
-  Future<List<GlobalFeedPaperOut>> page({
-    required int offset,
-    int? drawerId,
-  }) async {
+  Future<List<FeedPaperOut>> page({required int offset, int? drawerId}) async {
     drawerIds.add(drawerId);
     final p = paper(0);
     return [
-      GlobalFeedPaperOut.fromJson({
+      FeedPaperOut.fromJson({
         ...p.toJson(),
         'drawer_ids': [1, 2],
       }),

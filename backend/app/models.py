@@ -55,6 +55,23 @@ class Paper(Base):
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
 
 
+# A paper as the API shows it, and the order every list of papers uses.
+PAPER_COLUMNS = (
+    Paper.external_id,
+    Paper.version,
+    Paper.title,
+    Paper.authors,
+    Paper.abstract,
+    Paper.categories,
+    Paper.link,
+    Paper.published_at,
+    Paper.fetched_at,
+    Source.name.label("source"),
+)
+# id breaks ties so pages never overlap or skip papers.
+NEWEST_FIRST = (Paper.published_at.desc().nulls_last(), Paper.id.desc())
+
+
 class FetchCycle(Base):
     """One worker cycle, kept for /v1/stats and monitoring."""
 
