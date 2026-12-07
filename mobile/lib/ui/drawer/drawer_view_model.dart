@@ -7,7 +7,7 @@ class DrawerViewModel extends ChangeNotifier {
   DrawerViewModel(this._drawers, this.drawer);
 
   final DrawerRepository _drawers;
-  final PromptOut drawer;
+  final DrawerOut drawer;
 
   /// Delete was pressed once: the screen asks to confirm.
   bool confirming = false;

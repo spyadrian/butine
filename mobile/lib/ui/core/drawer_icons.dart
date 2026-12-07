@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Id given to drawers created before icons existed, and used for unknown ids.
 const defaultDrawerIcon = 'label';
 
-/// The closed set of drawer icons. Keys are stored in `prompts.icon`: never
+/// The closed set of drawer icons. Keys are stored in `drawers.icon`: never
 /// rename or remove one, only add.
 const drawerIcons = <String, IconData>{
   'label': Icons.label_outlined,

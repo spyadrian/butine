@@ -22,8 +22,8 @@ class FeedRepository {
         offset: offset,
       );
     }
-    final papers = await _api.promptFeed(
-      promptId: drawerId,
+    final papers = await _api.drawerFeed(
+      drawerId: drawerId,
       xUserId: _users.userId,
       limit: feedPageSize,
       offset: offset,
@@ -33,7 +33,7 @@ class FeedRepository {
       for (final p in papers)
         GlobalFeedPaperOut.fromJson({
           ...p.toJson(),
-          'prompt_ids': [drawerId],
+          'drawer_ids': [drawerId],
         }),
     ];
   }

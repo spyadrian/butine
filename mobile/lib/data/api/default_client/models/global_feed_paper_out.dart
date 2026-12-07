@@ -15,7 +15,7 @@ class GlobalFeedPaperOut {
     required this.fetchedAt,
     required this.source,
     required this.score,
-    required this.promptIds,
+    required this.drawerIds,
     this.additionalProperties = const {},
   });
 
@@ -39,7 +39,7 @@ class GlobalFeedPaperOut {
       fetchedAt: DateTime.parse(json["fetched_at"] as String).toUtc(),
       source: json["source"] as String,
       score: json["score"] as num,
-      promptIds: (json["prompt_ids"] as List<Object?>)
+      drawerIds: (json["drawer_ids"] as List<Object?>)
           .map((item) => _readJsonInteger(item))
           .toList(),
       additionalProperties: {
@@ -71,7 +71,7 @@ class GlobalFeedPaperOut {
 
   final num score;
 
-  final List<int> promptIds;
+  final List<int> drawerIds;
 
   static const _knownKeys = <String>{
     "external_id",
@@ -85,7 +85,7 @@ class GlobalFeedPaperOut {
     "fetched_at",
     "source",
     "score",
-    "prompt_ids",
+    "drawer_ids",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -104,7 +104,7 @@ class GlobalFeedPaperOut {
     "fetched_at": this.fetchedAt.toUtc().toIso8601String(),
     "source": this.source,
     "score": this.score,
-    "prompt_ids": this.promptIds.map((item) => item).toList(),
+    "drawer_ids": this.drawerIds.map((item) => item).toList(),
   };
 }
 

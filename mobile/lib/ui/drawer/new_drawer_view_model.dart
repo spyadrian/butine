@@ -14,12 +14,12 @@ class NewDrawerViewModel extends ChangeNotifier {
 
   String name = '';
   String icon = defaultDrawerIcon;
-  String text = '';
+  String prompt = '';
   bool saving = false;
   Object? error;
 
   bool get canSubmit {
-    final n = name.trim().length, t = text.trim().length;
+    final n = name.trim().length, t = prompt.trim().length;
     return n >= 1 && n <= maxNameLength && t >= 1 && t <= maxPromptLength;
   }
 
@@ -36,7 +36,11 @@ class NewDrawerViewModel extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      await _drawers.create(name: name.trim(), icon: icon, text: text.trim());
+      await _drawers.create(
+        name: name.trim(),
+        icon: icon,
+        prompt: prompt.trim(),
+      );
       return true;
     } catch (e) {
       error = e;

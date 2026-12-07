@@ -14,12 +14,12 @@ class DrawerPills extends StatelessWidget {
     required this.onLongPress,
   });
 
-  final List<PromptOut> drawers;
+  final List<DrawerOut> drawers;
   final int? selectedId; // null is All
   final ValueChanged<int?> onSelected;
 
   /// Opens a drawer's own screen.
-  final ValueChanged<PromptOut> onLongPress;
+  final ValueChanged<DrawerOut> onLongPress;
 
   @override
   Widget build(BuildContext context) {

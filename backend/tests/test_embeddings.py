@@ -3,7 +3,7 @@ import uuid
 import numpy as np
 from sqlalchemy import select
 
-from app.models import Paper, Prompt, Source, User
+from app.models import Drawer, Paper, Source, User
 from app.services import embeddings
 from app.services.embeddings import embed_pending
 
@@ -34,21 +34,21 @@ def add_paper(session, n: int, source: Source) -> Paper:
     return paper
 
 
-def setup(session, papers: int) -> Prompt:
+def setup(session, papers: int) -> Drawer:
     source = Source(slug="cs", name="cs", url="https://feeds.example/cs", kind="arxiv")
     user = User(id=uuid.uuid4())
     session.add_all([source, user])
     session.flush()
     for n in range(papers):
         add_paper(session, n, source)
-    prompt = Prompt(user_id=user.id, name="p", icon="label", text="protein folding")
-    session.add(prompt)
+    drawer = Drawer(user_id=user.id, name="p", icon="label", prompt="protein folding")
+    session.add(drawer)
     session.flush()
-    return prompt
+    return drawer
 
 
-def test_fills_prompts_then_papers_with_normalized_vectors(session):
-    prompt = setup(session, papers=2)
+def test_fills_drawers_then_papers_with_normalized_vectors(session):
+    drawer = setup(session, papers=2)
     embed = FakeEmbedder()
 
     embedded = embed_pending(session, embed, batch_limit=10)
@@ -57,7 +57,7 @@ def test_fills_prompts_then_papers_with_normalized_vectors(session):
     assert embed.calls[0] == ["protein folding"]
     assert sorted(embed.calls[1]) == ["Title 0\n\nAbstract 0", "Title 1\n\nAbstract 1"]
     session.expire_all()
-    for row in [prompt, *session.scalars(select(Paper))]:
+    for row in [drawer, *session.scalars(select(Paper))]:
         assert np.allclose(row.embedding[:2], [0.6, 0.8])
 
 
@@ -69,20 +69,20 @@ def test_respects_batch_limit_and_skips_embedded_rows(session):
     assert embed_pending(session, embed, batch_limit=3) == 2
     assert embed_pending(session, embed, batch_limit=3) == 0
 
-    assert [len(texts) for texts in embed.calls] == [1, 3, 2]  # the prompt only once
+    assert [len(texts) for texts in embed.calls] == [1, 3, 2]  # the drawer only once
 
 
-def test_prompt_created_mid_batch_waits_one_chunk(session, monkeypatch):
+def test_drawer_created_mid_batch_waits_one_chunk(session, monkeypatch):
     monkeypatch.setattr(embeddings, "COMMIT_EVERY", 1)
-    prompt = setup(session, papers=3)
+    drawer = setup(session, papers=3)
     fake = FakeEmbedder()
 
     def embed(texts):
         if len(fake.calls) == 1:  # while the first paper is being embedded
-            session.add(Prompt(user_id=prompt.user_id, name="p", icon="label", text="new prompt"))
+            session.add(Drawer(user_id=drawer.user_id, name="p", icon="label", prompt="new drawer"))
         return fake(texts)
 
     embed_pending(session, embed, batch_limit=10)
 
-    assert fake.calls[2] == ["new prompt"]
+    assert fake.calls[2] == ["new drawer"]
     assert len(fake.calls) == 5

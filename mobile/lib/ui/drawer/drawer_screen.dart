@@ -47,7 +47,7 @@ class DrawerScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text('Prompt', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
-            Text(d.text, style: theme.textTheme.bodyLarge),
+            Text(d.prompt, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 32),
             if (viewModel.error != null) ...[
               Container(

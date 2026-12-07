@@ -8,7 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 EMBEDDING_DIM = 384  # granite-embedding-small-english-r2, see docs/adr/0005
 
-PROMPT_LIMITS = {"free": 1, "paid": 10}  # the plans, and how many prompts each allows
+DRAWER_LIMITS = {"free": 1, "paid": 10}  # the plans, and how many drawers each allows
 
 
 class Base(DeclarativeBase):
@@ -76,7 +76,7 @@ class User(Base):
     """An anonymous account: the UUID is its only credential until real auth exists."""
 
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint(f"plan IN {tuple(PROMPT_LIMITS)}", name="users_plan_check"),)
+    __table_args__ = (CheckConstraint(f"plan IN {tuple(DRAWER_LIMITS)}", name="users_plan_check"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
         primary_key=True, server_default=text("gen_random_uuid()")
@@ -85,16 +85,16 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class Prompt(Base):
-    """What a user looks for, in English; each prompt gets its own feed."""
+class Drawer(Base):
+    """A topic a user follows: a name, an icon and a prompt, in English."""
 
-    __tablename__ = "prompts"
+    __tablename__ = "drawers"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(24))
     icon: Mapped[str] = mapped_column(String(40))  # id from the app's closed icon set
-    text: Mapped[str] = mapped_column(String(500))
+    prompt: Mapped[str] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
 

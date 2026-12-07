@@ -16,7 +16,7 @@ class PaperCard extends StatelessWidget {
   final GlobalFeedPaperOut paper;
 
   /// The drawers that kept it, named under the date.
-  final List<PromptOut> drawers;
+  final List<DrawerOut> drawers;
 
   /// Arrived since the last open: a honey dot before the source.
   final bool isNew;

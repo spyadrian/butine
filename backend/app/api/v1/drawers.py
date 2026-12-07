@@ -8,64 +8,64 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.users import current_user
 from app.db import get_session
-from app.models import PROMPT_LIMITS, Prompt, User
+from app.models import DRAWER_LIMITS, Drawer, User
 
 router = APIRouter()
 
 
-class PromptIn(BaseModel):
+class DrawerIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=24)]
     icon: Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,40}$")]
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
-class PromptOut(BaseModel):
+class DrawerOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     name: str
     icon: str
-    text: str
+    prompt: str
     created_at: datetime
     status: str  # "pending" until the worker embeds the prompt, then "ready"
 
 
-@router.post("/prompts", status_code=201)
-def create_prompt(
-    body: PromptIn,
+@router.post("/drawers", status_code=201)
+def create_drawer(
+    body: DrawerIn,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_session)],
-) -> PromptOut:
+) -> DrawerOut:
     # Row lock: two concurrent requests must not both pass the limit check.
     session.execute(select(User).where(User.id == user.id).with_for_update())
-    count = session.scalar(select(func.count()).where(Prompt.user_id == user.id))
-    if count >= PROMPT_LIMITS[user.plan]:
-        raise HTTPException(403, f"{user.plan} plan allows {PROMPT_LIMITS[user.plan]} prompts")
-    prompt = Prompt(user_id=user.id, name=body.name, icon=body.icon, text=body.text)
-    session.add(prompt)
+    count = session.scalar(select(func.count()).where(Drawer.user_id == user.id))
+    if count >= DRAWER_LIMITS[user.plan]:
+        raise HTTPException(403, f"{user.plan} plan allows {DRAWER_LIMITS[user.plan]} drawers")
+    drawer = Drawer(user_id=user.id, name=body.name, icon=body.icon, prompt=body.prompt)
+    session.add(drawer)
     session.commit()
-    return prompt
+    return drawer
 
 
-@router.get("/prompts")
-def list_prompts(
+@router.get("/drawers")
+def list_drawers(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_session)],
-) -> list[PromptOut]:
+) -> list[DrawerOut]:
     return session.scalars(
-        select(Prompt).where(Prompt.user_id == user.id).order_by(Prompt.created_at, Prompt.id)
+        select(Drawer).where(Drawer.user_id == user.id).order_by(Drawer.created_at, Drawer.id)
     ).all()
 
 
-@router.delete("/prompts/{prompt_id}", status_code=204)
-def delete_prompt(
-    prompt_id: int,
+@router.delete("/drawers/{drawer_id}", status_code=204)
+def delete_drawer(
+    drawer_id: int,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_session)],
 ) -> None:
     deleted = session.execute(
-        delete(Prompt).where(Prompt.id == prompt_id, Prompt.user_id == user.id)
+        delete(Drawer).where(Drawer.id == drawer_id, Drawer.user_id == user.id)
     ).rowcount
     if not deleted:
-        raise HTTPException(404, "prompt not found")
+        raise HTTPException(404, "drawer not found")
     session.commit()

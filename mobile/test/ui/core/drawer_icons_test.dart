@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('every id is a valid prompts.icon value', () {
+  test('every id is a valid drawers.icon value', () {
     final valid = RegExp(r'^[a-z0-9_]{1,40}$');
     for (final id in drawerIcons.keys) {
       expect(valid.hasMatch(id), isTrue, reason: id);

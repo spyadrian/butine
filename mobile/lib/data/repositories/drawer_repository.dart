@@ -8,7 +8,7 @@ class DrawerLimitReached implements Exception {
   const DrawerLimitReached();
 }
 
-/// The user's drawers, stored as prompts by the API.
+/// The user's drawers.
 class DrawerRepository {
   DrawerRepository(this._api, this._users);
 
@@ -16,17 +16,17 @@ class DrawerRepository {
   final UserRepository _users;
 
   /// In creation order.
-  Future<List<PromptOut>> list() => _api.listPrompts(xUserId: _users.userId);
+  Future<List<DrawerOut>> list() => _api.listDrawers(xUserId: _users.userId);
 
-  Future<PromptOut> create({
+  Future<DrawerOut> create({
     required String name,
     required String icon,
-    required String text,
+    required String prompt,
   }) async {
     try {
-      return await _api.createPrompt(
+      return await _api.createDrawer(
         xUserId: _users.userId,
-        body: PromptIn(name: name, icon: icon, text: text),
+        body: DrawerIn(name: name, icon: icon, prompt: prompt),
       );
     } on http.ClientException catch (e) {
       // The generated client only keeps the status in its message.
@@ -36,5 +36,5 @@ class DrawerRepository {
   }
 
   Future<void> delete(int id) =>
-      _api.deletePrompt(promptId: id, xUserId: _users.userId);
+      _api.deleteDrawer(drawerId: id, xUserId: _users.userId);
 }
