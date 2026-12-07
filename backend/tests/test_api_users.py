@@ -6,10 +6,11 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.v1.users import current_user
-from app.cli import main, set_plan
+from app.cli import main
 from app.db import get_session
 from app.main import app
 from app.models import User
+from app.services.plan import set_plan
 
 
 @pytest.fixture

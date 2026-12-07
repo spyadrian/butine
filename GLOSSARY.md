@@ -63,5 +63,5 @@ Le niveau d'offre d'un utilisateur, qui fixe combien de drawers il peut avoir : 
 _Avoid_ : abonnement, tier
 
 **Frozen drawer** :
-Un drawer conservé mais inactif parce que le plan ne le permet plus ; il se réactive au retour au plan Paid.
+Un drawer conservé mais inactif parce que le plan ne le permet plus ; il se réactive quand le plan le permet de nouveau (passage au plan Paid, ou suppression d'un drawer actif).
 _Avoid_ : drawer supprimé, drawer archivé

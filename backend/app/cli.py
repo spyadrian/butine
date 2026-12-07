@@ -3,19 +3,10 @@ import sys
 import uuid
 from pathlib import Path
 
-from sqlalchemy.orm import Session
-
 from app.db import SessionLocal
-from app.models import DRAWER_LIMITS, User
+from app.models import DRAWER_LIMITS
 from app.services.catalog import CATALOG_PATH, CatalogError, load_catalog, sync_sources
-
-
-def set_plan(session: Session, user_id: uuid.UUID, plan: str) -> bool:
-    """Set a user's plan; False when the user does not exist."""
-    user = session.get(User, user_id)
-    if user:
-        user.plan = plan
-    return user is not None
+from app.services.plan import set_plan
 
 
 def main(argv: list[str] | None = None) -> int:

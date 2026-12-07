@@ -27,8 +27,8 @@ void main() {
         home: PaperScreen(
           paper: p,
           drawers: [
-            drawer('ready'),
-            drawer('ready', id: 2, name: 'Solar'),
+            drawer(DrawerStatus.ready),
+            drawer(DrawerStatus.ready, id: 2, name: 'Solar'),
           ],
           openLink: (uri) async {
             opened.add(uri);

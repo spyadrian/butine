@@ -1,3 +1,4 @@
+import 'package:butine/data/api/butine_api.dart';
 import 'package:butine/ui/core/theme.dart';
 import 'package:butine/ui/drawer/drawer_screen.dart';
 import 'package:butine/ui/drawer/drawer_view_model.dart';
@@ -16,7 +17,7 @@ void main() {
   Future<void> pumpDrawer(
     WidgetTester tester,
     FakeDrawerRepository repo, {
-    String status = 'ready',
+    DrawerStatus status = DrawerStatus.ready,
     ThemeData? theme,
   }) async {
     await tester.pumpWidget(
@@ -53,8 +54,24 @@ void main() {
   });
 
   testWidgets('a pending drawer says Butine is reading', (tester) async {
-    await pumpDrawer(tester, FakeDrawerRepository(), status: 'pending');
+    await pumpDrawer(
+      tester,
+      FakeDrawerRepository(),
+      status: DrawerStatus.pending,
+    );
     expect(find.text('Butine is reading the latest papers…'), findsOneWidget);
+  });
+
+  testWidgets('a frozen drawer says so', (tester) async {
+    await pumpDrawer(
+      tester,
+      FakeDrawerRepository(),
+      status: DrawerStatus.frozen,
+    );
+    expect(
+      find.text('This drawer is frozen. Your plan includes fewer drawers.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Delete asks in the screen, Cancel keeps the drawer', (

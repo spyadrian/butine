@@ -131,7 +131,7 @@ class _NewDrawerScreenState extends State<NewDrawerScreen> {
                       color: colors.errorContainer,
                       child: Text(
                         vm.error is DrawerLimitReached
-                            ? 'The free plan includes 1 drawer.'
+                            ? "You've reached your plan's drawer limit."
                             : 'Could not reach Butine. Check your connection and try again.',
                         style: TextStyle(color: colors.onErrorContainer),
                       ),

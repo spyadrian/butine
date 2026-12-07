@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/api/butine_api.dart';
+
 import '../core/drawer_icons.dart';
 import 'drawer_view_model.dart';
 
@@ -37,9 +39,12 @@ class DrawerScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              d.status == 'pending'
-                  ? 'Butine is reading the latest papers…'
-                  : 'Ready',
+              switch (d.status) {
+                DrawerStatus.pending => 'Butine is reading the latest papers…',
+                DrawerStatus.ready => 'Ready',
+                DrawerStatus.frozen =>
+                  'This drawer is frozen. Your plan includes fewer drawers.',
+              },
               style: theme.textTheme.bodyMedium!.copyWith(
                 color: colors.onSurfaceVariant,
               ),

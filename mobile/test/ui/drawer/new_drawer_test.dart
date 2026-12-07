@@ -43,7 +43,7 @@ class FakeDrawerRepository implements DrawerRepository {
       icon: icon,
       prompt: prompt,
       createdAt: DateTime(2026, 11, 11),
-      status: 'pending',
+      status: DrawerStatus.pending,
     );
   }
 }
@@ -153,7 +153,10 @@ void main() {
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
 
-    expect(find.text('The free plan includes 1 drawer.'), findsOneWidget);
+    expect(
+      find.text("You've reached your plan's drawer limit."),
+      findsOneWidget,
+    );
     expect(find.byType(NewDrawerScreen), findsOneWidget);
   });
 

@@ -159,7 +159,11 @@ class _FeedScreenState extends State<FeedScreen> {
       child = const Center(child: CircularProgressIndicator());
     } else if (vm.papers.isEmpty) {
       child = Text(
-        vm.reading ? 'Butine is reading the latest papers…' : 'No papers yet',
+        vm.frozen
+            ? 'This drawer is frozen. Your plan includes fewer drawers.'
+            : vm.reading
+            ? 'Butine is reading the latest papers…'
+            : 'No papers yet',
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyLarge,
       );

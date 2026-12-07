@@ -62,26 +62,29 @@ final newDot = find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == 'New',
 );
 
-DrawerOut drawer(String status, {int id = 1, String name = 'Batteries'}) =>
-    DrawerOut(
-      id: id,
-      name: name,
-      icon: 'bolt',
-      prompt: 'Prompt of $name',
-      createdAt: DateTime.utc(2026, 11, 11),
-      status: status,
-    );
+DrawerOut drawer(
+  DrawerStatus status, {
+  int id = 1,
+  String name = 'Batteries',
+}) => DrawerOut(
+  id: id,
+  name: name,
+  icon: 'bolt',
+  prompt: 'Prompt of $name',
+  createdAt: DateTime.utc(2026, 11, 11),
+  status: status,
+);
 
 final threeDrawers = [
-  drawer('ready'),
-  drawer('ready', id: 2, name: 'Solar'),
-  drawer('pending', id: 3, name: 'Robots'),
+  drawer(DrawerStatus.ready),
+  drawer(DrawerStatus.ready, id: 2, name: 'Solar'),
+  drawer(DrawerStatus.pending, id: 3, name: 'Robots'),
 ];
 
 Future<FeedViewModel> pumpFeed(
   WidgetTester tester,
   FeedRepository feed, {
-  String status = 'ready',
+  DrawerStatus status = DrawerStatus.ready,
   List<DrawerOut>? drawers,
   FakeDeviceStore? store,
 }) async {
@@ -109,7 +112,7 @@ void main() {
   group('view model', () {
     FeedViewModel vmFor(FeedRepository feed) => FeedViewModel(
       feed,
-      FakeDrawerRepository(drawers: [drawer('ready')]),
+      FakeDrawerRepository(drawers: [drawer(DrawerStatus.ready)]),
       FakeDeviceStore(),
     );
 
@@ -226,7 +229,7 @@ void main() {
 
     FeedViewModel vmWith(FakeDeviceStore store) => FeedViewModel(
       FakeFeedRepository(3),
-      FakeDrawerRepository(drawers: [drawer('ready')]),
+      FakeDrawerRepository(drawers: [drawer(DrawerStatus.ready)]),
       store,
       now: () => opened,
     );
@@ -420,8 +423,30 @@ void main() {
     });
 
     testWidgets('a pending drawer says Butine is reading', (tester) async {
-      await pumpFeed(tester, FakeFeedRepository(0), status: 'pending');
+      await pumpFeed(
+        tester,
+        FakeFeedRepository(0),
+        status: DrawerStatus.pending,
+      );
       expect(find.text('Butine is reading the latest papers…'), findsOneWidget);
+    });
+
+    testWidgets('a frozen drawer says so', (tester) async {
+      await pumpFeed(
+        tester,
+        FakeFeedRepository(0),
+        drawers: [
+          drawer(DrawerStatus.ready),
+          drawer(DrawerStatus.frozen, id: 2, name: 'Solar'),
+        ],
+      );
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('This drawer is frozen. Your plan includes fewer drawers.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a ready drawer with nothing says No papers yet', (

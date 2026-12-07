@@ -42,8 +42,11 @@ class FeedViewModel extends ChangeNotifier {
 
   /// Some shown drawer is still waiting for the worker: its papers are coming.
   bool get reading => (selected == null ? drawers : [selected!]).any(
-    (d) => d.status == 'pending',
+    (d) => d.status == DrawerStatus.pending,
   );
+
+  /// The shown drawer is past the plan's limit: it keeps no papers.
+  bool get frozen => selected?.status == DrawerStatus.frozen;
 
   /// The drawers that kept [paper], named on its card in All only.
   List<DrawerOut> drawersOf(FeedPaperOut paper) =>

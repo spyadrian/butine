@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from enum import StrEnum
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func, text
@@ -8,7 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 EMBEDDING_DIM = 384  # granite-embedding-small-english-r2, see docs/adr/0005
 
-DRAWER_LIMITS = {"free": 1, "paid": 10}  # the plans, and how many drawers each allows
+DRAWER_LIMITS = {"free": 2, "paid": 10}  # the plans, and how many drawers each allows
 
 
 class Base(DeclarativeBase):
@@ -115,6 +116,10 @@ class Drawer(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
 
-    @property
-    def status(self) -> str:
-        return "pending" if self.embedding is None else "ready"
+
+class DrawerStatus(StrEnum):
+    """Frozen past the plan's limit, else pending until the worker embeds the prompt, else ready."""
+
+    PENDING = "pending"
+    READY = "ready"
+    FROZEN = "frozen"

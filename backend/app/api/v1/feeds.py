@@ -25,7 +25,7 @@ def drawer_feed(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[FeedPaperOut]:
-    papers = matches(session, user.id, drawer_id, limit=limit, offset=offset)
+    papers = matches(session, user, drawer_id, limit=limit, offset=offset)
     if papers is None:
         raise HTTPException(404, "drawer not found")
     return papers
@@ -38,4 +38,4 @@ def all_feed(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[FeedPaperOut]:
-    return matches(session, user.id, limit=limit, offset=offset)
+    return matches(session, user, limit=limit, offset=offset)

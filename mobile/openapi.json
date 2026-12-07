@@ -188,6 +188,9 @@
               }
             }
           },
+          "403": {
+            "description": "Drawer limit reached"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -537,8 +540,7 @@
             "title": "Created At"
           },
           "status": {
-            "type": "string",
-            "title": "Status"
+            "$ref": "#/components/schemas/DrawerStatus"
           }
         },
         "type": "object",
@@ -551,6 +553,16 @@
           "status"
         ],
         "title": "DrawerOut"
+      },
+      "DrawerStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "frozen"
+        ],
+        "title": "DrawerStatus",
+        "description": "Frozen past the plan's limit, else pending until the worker embeds the prompt, else ready."
       },
       "FeedPaperOut": {
         "properties": {
