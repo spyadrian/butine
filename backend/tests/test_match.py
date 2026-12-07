@@ -78,7 +78,7 @@ def test_threshold_keeps_papers_just_above(session, user, source):
     add_paper(session, source, 1, vector(0.85))
     add_paper(session, source, 2, vector(0.83))
 
-    (paper,) = matches(session, user.id, drawer.id)
+    (paper,) = matches(session, user, drawer.id)
 
     assert paper["title"] == "Paper 1"
     assert paper["source"] == "CS"
@@ -92,7 +92,7 @@ def test_backfill_keeps_papers_of_the_last_seven_days(session, user, source):
     add_paper(session, source, 2, day=12)  # 8 days before
     add_paper(session, source, 3, day=14, published=False)  # falls back on fetched_at
 
-    assert titles(matches(session, user.id, drawer.id)) == ["Paper 1", "Paper 3"]
+    assert titles(matches(session, user, drawer.id)) == ["Paper 1", "Paper 3"]
 
 
 def test_backfill_follows_each_drawers_date(session, user, source):
@@ -100,7 +100,7 @@ def test_backfill_follows_each_drawers_date(session, user, source):
     add_drawer(session, user, at(20), created_at=LATER)  # created on the 25th: from the 18th
     add_paper(session, source, 1, day=15)
 
-    (paper,) = matches(session, user.id)
+    (paper,) = matches(session, user)
     assert paper["drawer_ids"] == [old.id]
 
 
@@ -112,16 +112,16 @@ def test_newest_first_and_pages_never_overlap(session, user, source):
     add_paper(session, source, 4, published=False)
 
     newest_first = ["Paper 2", "Paper 3", "Paper 1", "Paper 4"]
-    assert titles(matches(session, user.id, drawer.id)) == newest_first
-    assert titles(matches(session, user.id, drawer.id, limit=2, offset=1)) == ["Paper 3", "Paper 1"]
+    assert titles(matches(session, user, drawer.id)) == newest_first
+    assert titles(matches(session, user, drawer.id, limit=2, offset=1)) == ["Paper 3", "Paper 1"]
 
 
 def test_pending_drawer_has_no_matches(session, user, source):
     drawer = add_drawer(session, user, embedding=None)
     add_paper(session, source, 1)
 
-    assert matches(session, user.id, drawer.id) == []
-    assert matches(session, user.id) == []
+    assert matches(session, user, drawer.id) == []
+    assert matches(session, user) == []
 
 
 def test_unknown_or_other_users_drawer_is_none(session, user, source):
@@ -131,9 +131,9 @@ def test_unknown_or_other_users_drawer_is_none(session, user, source):
     drawer = add_drawer(session, other)
     add_paper(session, source, 1)
 
-    assert matches(session, user.id, drawer.id) is None
-    assert matches(session, user.id, 999999) is None
-    assert matches(session, user.id) == []
+    assert matches(session, user, drawer.id) is None
+    assert matches(session, user, 999999) is None
+    assert matches(session, user) == []
 
 
 def test_all_merges_drawers_with_best_score(session, user, source):
@@ -142,7 +142,7 @@ def test_all_merges_drawers_with_best_score(session, user, source):
     add_paper(session, source, 1, at(-10), day=25)  # first: cos 10°, second: cos 50° ≈ 0.64
     add_paper(session, source, 2, at(15), day=26)  # first: cos 15°, second: cos 25° ≈ 0.91
 
-    both, only_first = matches(session, user.id)
+    both, only_first = matches(session, user)
 
     assert both["title"] == "Paper 2"
     assert both["drawer_ids"] == [first.id, second.id]
@@ -156,7 +156,15 @@ def test_one_drawer_keeps_its_own_score(session, user, source):
     second = add_drawer(session, user, at(40))
     add_paper(session, source, 1, at(15))  # first: cos 15°, second: cos 25°
 
-    (paper,) = matches(session, user.id, second.id)
+    (paper,) = matches(session, user, second.id)
 
     assert paper["drawer_ids"] == [second.id]
     assert paper["score"] == pytest.approx(math.cos(math.radians(25)), abs=1e-4)
+
+
+def test_frozen_drawer_has_no_matches(session, user, source):
+    first, second, frozen = (add_drawer(session, user) for _ in range(3))  # Free: 2 active
+    add_paper(session, source, 1)
+
+    assert matches(session, user, frozen.id) == []
+    assert matches(session, user)[0]["drawer_ids"] == [first.id, second.id]

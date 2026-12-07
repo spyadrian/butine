@@ -1,6 +1,5 @@
 """Match: which papers a user's drawers keep, and how a text becomes a vector to compare."""
 
-import uuid
 from datetime import timedelta
 
 import numpy as np
@@ -9,7 +8,8 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
 from app.config import BACKFILL_DAYS, MATCH_THRESHOLD
-from app.models import NEWEST_FIRST, PAPER_COLUMNS, Drawer, Paper, Source
+from app.models import NEWEST_FIRST, PAPER_COLUMNS, Drawer, Paper, Source, User
+from app.services.plan import active_drawers
 
 
 def paper_text(title, abstract):
@@ -29,17 +29,18 @@ def similarity(embedding):
     return 1 - Paper.embedding.cosine_distance(embedding)
 
 
-def matches(session: Session, user_id: uuid.UUID, drawer_id: int | None = None, limit=50, offset=0):
-    """The Feed: the matches of all the user's drawers (All), or of one drawer, newest first.
+def matches(session: Session, user: User, drawer_id: int | None = None, limit=50, offset=0):
+    """The Feed: the matches of the user's active drawers (All), or of one drawer, newest first.
 
     Each row has the paper columns, `score` (the best among the drawers) and `drawer_ids`.
-    None when `drawer_id` is not one of the user's drawers.
+    None when `drawer_id` is not one of the user's drawers; [] when it is frozen.
     """
-    drawers = Drawer.user_id == user_id
+    drawers = Drawer.user_id == user.id
     if drawer_id is not None:
         drawers &= Drawer.id == drawer_id
         if not session.scalar(select(exists().where(drawers))):
             return None
+    drawers &= Drawer.id.in_(active_drawers(user))
     # Pending drawers have no embedding: their score is NULL and never matches.
     score = similarity(Drawer.embedding)
     published = func.coalesce(Paper.published_at, Paper.fetched_at)

@@ -2,8 +2,8 @@ import uuid
 
 import pytest
 
-from app.cli import set_plan
 from app.models import Drawer
+from app.services.plan import set_plan
 
 
 @pytest.fixture
@@ -36,16 +36,14 @@ def test_drawer_is_ready_once_embedded(client, session, headers):
     assert drawer["status"] == "ready"
 
 
-def test_free_plan_allows_one_drawer(client, headers):
+def test_free_plan_allows_two_drawers(client, headers):
+    assert create(client, headers).status_code == 201
     assert create(client, headers).status_code == 201
 
-    response = create(client, headers)
-
-    assert response.status_code == 403
-    assert "1" in response.json()["detail"]
+    assert create(client, headers).status_code == 403
 
 
-def test_paid_plan_allows_ten_drawers_and_free_keeps_them(client, session, headers):
+def test_back_to_free_keeps_ten_drawers_and_freezes_all_but_two(client, session, headers):
     user_id = headers["X-User-Id"]
     set_plan(session, uuid.UUID(user_id), "paid")
     for _ in range(10):
@@ -54,7 +52,8 @@ def test_paid_plan_allows_ten_drawers_and_free_keeps_them(client, session, heade
 
     set_plan(session, uuid.UUID(user_id), "free")
 
-    assert len(client.get("/v1/drawers", headers=headers).json()) == 10
+    statuses = [d["status"] for d in client.get("/v1/drawers", headers=headers).json()]
+    assert statuses == ["pending"] * 2 + ["frozen"] * 8
     assert create(client, headers).status_code == 403
 
 
