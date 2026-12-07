@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 void main() {
-  test('globalFeed sends the user id and decodes a feed', () async {
+  test('allFeed sends the user id and decodes a feed', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
     late HttpRequest seen;
@@ -41,7 +41,7 @@ void main() {
       baseUrl: Uri.parse('http://${server.address.host}:${server.port}'),
     ).api;
 
-    final feed = await api.globalFeed(xUserId: 'u-1', limit: 50, offset: 0);
+    final feed = await api.allFeed(xUserId: 'u-1', limit: 50, offset: 0);
 
     expect(seen.uri.path, '/v1/feed');
     expect(seen.uri.queryParameters, {'limit': '50', 'offset': '0'});

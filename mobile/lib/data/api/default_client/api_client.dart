@@ -8,7 +8,6 @@ import '../http_request_options.dart';
 import 'models/drawer_in.dart' as models show DrawerIn;
 import 'models/drawer_out.dart' as models show DrawerOut;
 import 'models/feed_paper_out.dart' as models show FeedPaperOut;
-import 'models/global_feed_paper_out.dart' as models show GlobalFeedPaperOut;
 import 'models/paper_out.dart' as models show PaperOut;
 import 'models/source_out.dart' as models show SourceOut;
 import 'models/stats_out.dart' as models show StatsOut;
@@ -432,8 +431,8 @@ class ApiClient {
     });
   }
 
-  /// Global Feed
-  Future<List<models.GlobalFeedPaperOut>> globalFeed({
+  /// All Feed
+  Future<List<models.FeedPaperOut>> allFeed({
     Map<String, Object?> extra = const {},
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
@@ -478,9 +477,8 @@ class ApiClient {
       final Object? value = convert.jsonDecode(text);
       return (value as List<Object?>)
           .map(
-            (item) => models.GlobalFeedPaperOut.fromJson(
-              item as Map<String, Object?>,
-            ),
+            (item) =>
+                models.FeedPaperOut.fromJson(item as Map<String, Object?>),
           )
           .toList();
     });

@@ -11,30 +11,17 @@ class FeedRepository {
   final UserRepository _users;
 
   /// Newest first: all drawers together, or only [drawerId]'s papers.
-  Future<List<GlobalFeedPaperOut>> page({
-    required int offset,
-    int? drawerId,
-  }) async {
-    if (drawerId == null) {
-      return _api.globalFeed(
-        xUserId: _users.userId,
-        limit: feedPageSize,
-        offset: offset,
-      );
-    }
-    final papers = await _api.drawerFeed(
-      drawerId: drawerId,
-      xUserId: _users.userId,
-      limit: feedPageSize,
-      offset: offset,
-    );
-    // One paper type for the screen: a drawer's paper is kept by that drawer.
-    return [
-      for (final p in papers)
-        GlobalFeedPaperOut.fromJson({
-          ...p.toJson(),
-          'drawer_ids': [drawerId],
-        }),
-    ];
-  }
+  Future<List<FeedPaperOut>> page({required int offset, int? drawerId}) =>
+      drawerId == null
+      ? _api.allFeed(
+          xUserId: _users.userId,
+          limit: feedPageSize,
+          offset: offset,
+        )
+      : _api.drawerFeed(
+          drawerId: drawerId,
+          xUserId: _users.userId,
+          limit: feedPageSize,
+          offset: offset,
+        );
 }

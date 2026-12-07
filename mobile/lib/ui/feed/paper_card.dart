@@ -13,7 +13,7 @@ class PaperCard extends StatelessWidget {
     this.onTap,
   });
 
-  final GlobalFeedPaperOut paper;
+  final FeedPaperOut paper;
 
   /// The drawers that kept it, named under the date.
   final List<DrawerOut> drawers;

@@ -363,8 +363,8 @@
     },
     "/v1/feed": {
       "get": {
-        "summary": "Global Feed",
-        "operationId": "global_feed_v1_feed_get",
+        "summary": "All Feed",
+        "operationId": "all_feed_v1_feed_get",
         "parameters": [
           {
             "name": "limit",
@@ -408,9 +408,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/GlobalFeedPaperOut"
+                    "$ref": "#/components/schemas/FeedPaperOut"
                   },
-                  "title": "Response Global Feed V1 Feed Get"
+                  "title": "Response All Feed V1 Feed Get"
                 }
               }
             }
@@ -612,84 +612,6 @@
           "score": {
             "type": "number",
             "title": "Score"
-          }
-        },
-        "type": "object",
-        "required": [
-          "external_id",
-          "version",
-          "title",
-          "authors",
-          "abstract",
-          "categories",
-          "link",
-          "published_at",
-          "fetched_at",
-          "source",
-          "score"
-        ],
-        "title": "FeedPaperOut"
-      },
-      "GlobalFeedPaperOut": {
-        "properties": {
-          "external_id": {
-            "type": "string",
-            "title": "External Id"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "authors": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Authors"
-          },
-          "abstract": {
-            "type": "string",
-            "title": "Abstract"
-          },
-          "categories": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Categories"
-          },
-          "link": {
-            "type": "string",
-            "title": "Link"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "fetched_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Fetched At"
-          },
-          "source": {
-            "type": "string",
-            "title": "Source"
-          },
-          "score": {
-            "type": "number",
-            "title": "Score"
           },
           "drawer_ids": {
             "items": {
@@ -714,7 +636,7 @@
           "score",
           "drawer_ids"
         ],
-        "title": "GlobalFeedPaperOut"
+        "title": "FeedPaperOut"
       },
       "HTTPValidationError": {
         "properties": {

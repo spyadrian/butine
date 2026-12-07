@@ -106,7 +106,7 @@ class _FeedScreenState extends State<FeedScreen> {
     if (deleted == true) await vm.select(null);
   }
 
-  void _open(BuildContext context, GlobalFeedPaperOut paper) {
+  void _open(BuildContext context, FeedPaperOut paper) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PaperScreen(paper: paper, drawers: vm.drawersOf(paper)),

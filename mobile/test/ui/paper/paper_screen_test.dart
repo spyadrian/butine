@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../feed/feed_test.dart'
     show FakeFeedRepository, drawer, paper, pumpFeed;
 
-GlobalFeedPaperOut biorxiv() => GlobalFeedPaperOut.fromJson({
+FeedPaperOut biorxiv() => FeedPaperOut.fromJson({
   ...paper(0).toJson(),
   'source': 'bioRxiv — Genomics',
   'link': 'https://www.biorxiv.org/content/10.1101/x',
@@ -17,7 +17,7 @@ GlobalFeedPaperOut biorxiv() => GlobalFeedPaperOut.fromJson({
 void main() {
   Future<List<Uri>> pumpPaper(
     WidgetTester tester,
-    GlobalFeedPaperOut p, {
+    FeedPaperOut p, {
     ThemeData? theme,
   }) async {
     final opened = <Uri>[];

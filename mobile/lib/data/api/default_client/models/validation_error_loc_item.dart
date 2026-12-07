@@ -4,8 +4,8 @@ class ValidationErrorLocItem {
   ValidationErrorLocItem._(this._json, this.hasString, this.hasInteger);
 
   factory ValidationErrorLocItem.fromJson(Object? json) {
-    final hasString = _matches5(json);
-    final hasInteger = _matches6(json);
+    final hasString = _matches3(json);
+    final hasInteger = _matches4(json);
     if (!(hasString || hasInteger)) {
       throw const FormatException(
         "No matching ValidationErrorLocItem variant.",
@@ -39,8 +39,8 @@ class ValidationErrorLocItem {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches5(Object? value) => ((value is String));
-bool _matches6(Object? value) =>
+bool _matches3(Object? value) => ((value is String));
+bool _matches4(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
 Object? _copyJson(Object? value) {

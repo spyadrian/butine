@@ -9,7 +9,7 @@ import 'package:http/testing.dart';
 import '../../ui/onboarding/onboarding_test.dart' show FakeUserRepository;
 
 void main() {
-  test('page asks the global feed for 50 papers as the device user', () async {
+  test('page asks All for 50 papers as the device user', () async {
     final calls = <http.Request>[];
     final feed = FeedRepository(
       ButineApi(
@@ -30,7 +30,7 @@ void main() {
     expect(request.headers['x-user-id'], 'u-1');
   });
 
-  test("a drawer's page comes from its feed, tagged with the drawer", () async {
+  test("a drawer's page comes from its feed", () async {
     final calls = <http.Request>[];
     final feed = FeedRepository(
       ButineApi(
@@ -50,6 +50,7 @@ void main() {
                 'fetched_at': '2026-11-10T06:00:00Z',
                 'source': 'arXiv',
                 'score': 0.8,
+                'drawer_ids': [7],
               },
             ]),
             200,

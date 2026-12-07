@@ -1,0 +1,162 @@
+import math
+import uuid
+from datetime import UTC, datetime
+
+import pytest
+
+from app.models import Drawer, Paper, Source, User
+from app.services.match import matches
+
+CREATED = datetime(2026, 10, 20, tzinfo=UTC)
+LATER = datetime(2026, 10, 25, tzinfo=UTC)
+
+
+@pytest.fixture
+def user(session):
+    user = User(id=uuid.uuid4())
+    session.add(user)
+    session.flush()
+    return user
+
+
+@pytest.fixture
+def source(session):
+    source = Source(slug="cs", name="CS", url="https://cs.example/feed", kind="arxiv")
+    session.add(source)
+    session.flush()
+    return source
+
+
+def at(degrees):
+    """Unit vector at `degrees` from the drawer vector [1, 0, …]: its similarity is cos(degrees)."""
+    return [math.cos(math.radians(degrees)), math.sin(math.radians(degrees))] + [0.0] * 382
+
+
+def vector(similarity):
+    """Unit vector whose similarity with the drawer vector [1, 0, …] is `similarity`."""
+    return [similarity, math.sqrt(1 - similarity**2)] + [0.0] * 382
+
+
+DRAWER_VECTOR = at(0)
+
+
+def add_drawer(session, user, embedding=DRAWER_VECTOR, created_at=CREATED):
+    drawer = Drawer(
+        user_id=user.id, name="d", icon="l", prompt="p", created_at=created_at, embedding=embedding
+    )
+    session.add(drawer)
+    session.flush()
+    return drawer
+
+
+def add_paper(session, source, number, embedding=None, day=25, published=True):
+    date = datetime(2026, 10, day, tzinfo=UTC)
+    session.add(
+        Paper(
+            external_id=f"arxiv:2410.{number:05d}",
+            source_id=source.id,
+            version=1,
+            title=f"Paper {number}",
+            authors=["Ada Lovelace"],
+            abstract="Abstract.",
+            categories=["cs.AI"],
+            link=f"https://arxiv.org/abs/2410.{number:05d}",
+            published_at=date if published else None,
+            fetched_at=date,
+            embedding=embedding or vector(0.9),
+        )
+    )
+    session.flush()
+
+
+def titles(rows):
+    return [row["title"] for row in rows]
+
+
+def test_threshold_keeps_papers_just_above(session, user, source):
+    drawer = add_drawer(session, user)
+    add_paper(session, source, 1, vector(0.85))
+    add_paper(session, source, 2, vector(0.83))
+
+    (paper,) = matches(session, user.id, drawer.id)
+
+    assert paper["title"] == "Paper 1"
+    assert paper["source"] == "CS"
+    assert paper["score"] == pytest.approx(0.85, abs=1e-4)
+    assert paper["drawer_ids"] == [drawer.id]
+
+
+def test_backfill_keeps_papers_of_the_last_seven_days(session, user, source):
+    drawer = add_drawer(session, user)
+    add_paper(session, source, 1, day=14)  # 6 days before the drawer
+    add_paper(session, source, 2, day=12)  # 8 days before
+    add_paper(session, source, 3, day=14, published=False)  # falls back on fetched_at
+
+    assert titles(matches(session, user.id, drawer.id)) == ["Paper 1", "Paper 3"]
+
+
+def test_backfill_follows_each_drawers_date(session, user, source):
+    old = add_drawer(session, user)  # created on the 20th: keeps papers from the 13th
+    add_drawer(session, user, at(20), created_at=LATER)  # created on the 25th: from the 18th
+    add_paper(session, source, 1, day=15)
+
+    (paper,) = matches(session, user.id)
+    assert paper["drawer_ids"] == [old.id]
+
+
+def test_newest_first_and_pages_never_overlap(session, user, source):
+    drawer = add_drawer(session, user)
+    add_paper(session, source, 1, day=21)
+    add_paper(session, source, 2, day=23)
+    add_paper(session, source, 3, day=22)
+    add_paper(session, source, 4, published=False)
+
+    newest_first = ["Paper 2", "Paper 3", "Paper 1", "Paper 4"]
+    assert titles(matches(session, user.id, drawer.id)) == newest_first
+    assert titles(matches(session, user.id, drawer.id, limit=2, offset=1)) == ["Paper 3", "Paper 1"]
+
+
+def test_pending_drawer_has_no_matches(session, user, source):
+    drawer = add_drawer(session, user, embedding=None)
+    add_paper(session, source, 1)
+
+    assert matches(session, user.id, drawer.id) == []
+    assert matches(session, user.id) == []
+
+
+def test_unknown_or_other_users_drawer_is_none(session, user, source):
+    other = User(id=uuid.uuid4())
+    session.add(other)
+    session.flush()
+    drawer = add_drawer(session, other)
+    add_paper(session, source, 1)
+
+    assert matches(session, user.id, drawer.id) is None
+    assert matches(session, user.id, 999999) is None
+    assert matches(session, user.id) == []
+
+
+def test_all_merges_drawers_with_best_score(session, user, source):
+    first = add_drawer(session, user)
+    second = add_drawer(session, user, at(40))
+    add_paper(session, source, 1, at(-10), day=25)  # first: cos 10°, second: cos 50° ≈ 0.64
+    add_paper(session, source, 2, at(15), day=26)  # first: cos 15°, second: cos 25° ≈ 0.91
+
+    both, only_first = matches(session, user.id)
+
+    assert both["title"] == "Paper 2"
+    assert both["drawer_ids"] == [first.id, second.id]
+    assert both["score"] == pytest.approx(math.cos(math.radians(15)), abs=1e-4)
+    assert only_first["drawer_ids"] == [first.id]
+    assert only_first["score"] == pytest.approx(math.cos(math.radians(10)), abs=1e-4)
+
+
+def test_one_drawer_keeps_its_own_score(session, user, source):
+    add_drawer(session, user)
+    second = add_drawer(session, user, at(40))
+    add_paper(session, source, 1, at(15))  # first: cos 15°, second: cos 25°
+
+    (paper,) = matches(session, user.id, second.id)
+
+    assert paper["drawer_ids"] == [second.id]
+    assert paper["score"] == pytest.approx(math.cos(math.radians(25)), abs=1e-4)

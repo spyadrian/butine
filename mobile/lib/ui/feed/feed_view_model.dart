@@ -23,7 +23,7 @@ class FeedViewModel extends ChangeNotifier {
   /// The previous open of the feed; null on the first one, where nothing is New.
   DateTime? _since;
 
-  final List<GlobalFeedPaperOut> papers = [];
+  final List<FeedPaperOut> papers = [];
   List<DrawerOut> drawers = [];
   int? _selectedId; // null is All
   bool loading = false;
@@ -46,13 +46,13 @@ class FeedViewModel extends ChangeNotifier {
   );
 
   /// The drawers that kept [paper], named on its card in All only.
-  List<DrawerOut> drawersOf(GlobalFeedPaperOut paper) =>
+  List<DrawerOut> drawersOf(FeedPaperOut paper) =>
       showPills && _selectedId == null
       ? drawers.where((d) => paper.drawerIds.contains(d.id)).toList()
       : const [];
 
   /// Fetched by Butine since the previous open of the feed.
-  bool isNew(GlobalFeedPaperOut paper) =>
+  bool isNew(FeedPaperOut paper) =>
       _since != null && paper.fetchedAt.isAfter(_since!);
 
   /// Opening the feed moves the New line; refreshing it does not.
@@ -81,7 +81,7 @@ class FeedViewModel extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final List<GlobalFeedPaperOut> page;
+      final List<FeedPaperOut> page;
       if (reset) {
         final (drawers, first) = await (
           _drawers.list(),
