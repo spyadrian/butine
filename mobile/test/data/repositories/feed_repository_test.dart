@@ -55,6 +55,7 @@ void main() {
                 'published_at': null,
                 'fetched_at': '2026-11-10T06:00:00Z',
                 'source': 'arXiv',
+                'headline': null,
                 'score': 0.8,
                 'drawer_ids': [7],
                 'top_pick': false,

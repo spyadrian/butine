@@ -80,12 +80,13 @@ def matches(
 ):
     """The Feed: the matches of the user's active drawers (All), or of one drawer.
 
-    Each row has the paper columns, `score` (the best among the drawers), `drawer_ids`,
-    `top_pick`: whether that best score reaches TOP_PICK_THRESHOLD, so in All a top pick of
-    any active drawer, and in one drawer a top pick of that drawer; and `lead`: a top pick
-    submitted less than LEAD_HOURS before `now`. The lead papers come first, then all the
-    others, each part newest first. Pass the same `now` for every page of one read: a paper
-    leaving the lead between two pages would otherwise be skipped.
+    Each row has the paper columns, its `headline` (None until written), `score` (the best
+    among the drawers), `drawer_ids`, `top_pick`: whether that best score reaches
+    TOP_PICK_THRESHOLD, so in All a top pick of any active drawer, and in one drawer a top
+    pick of that drawer; and `lead`: a top pick submitted less than LEAD_HOURS before `now`.
+    The lead papers come first, then all the others, each part newest first. Pass the same
+    `now` for every page of one read: a paper leaving the lead between two pages would
+    otherwise be skipped.
     None when `drawer_id` is not one of the user's drawers; [] when it is frozen.
     """
     now = now or datetime.now(UTC)
@@ -103,6 +104,7 @@ def matches(
     query = (
         select(
             *PAPER_COLUMNS,
+            Paper.headline,
             func.max(Match.score).label("score"),
             func.array_agg(aggregate_order_by(Drawer.id, Drawer.id)).label("drawer_ids"),
             top_pick.label("top_pick"),
