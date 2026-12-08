@@ -6,8 +6,8 @@ class StatsOutLastCycle {
   StatsOutLastCycle._(this._json, this.hasCycleOut, this.hasNull);
 
   factory StatsOutLastCycle.fromJson(Object? json) {
-    final hasCycleOut = _matches11(json);
-    final hasNull = _matches21(json);
+    final hasCycleOut = _matches13(json);
+    final hasNull = _matches25(json);
     if (!(hasCycleOut || hasNull)) {
       throw const FormatException("No matching StatsOutLastCycle variant.");
     }
@@ -39,8 +39,8 @@ class StatsOutLastCycle {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches11(Object? value) => (_matches12(value));
-bool _matches12(Object? value) =>
+bool _matches13(Object? value) => (_matches14(value));
+bool _matches14(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("started_at")) &&
     (value is! Map<String, Object?> || value.containsKey("duration_ms")) &&
     (value is! Map<String, Object?> || value.containsKey("feeds_polled")) &&
@@ -51,37 +51,41 @@ bool _matches12(Object? value) =>
     (value is! Map<String, Object?> ||
         value.containsKey("pending_embeddings")) &&
     (value is! Map<String, Object?> ||
+        value.containsKey("headlines_written")) &&
+    (value is! Map<String, Object?> ||
+        value.containsKey("pending_headlines")) &&
+    (value is! Map<String, Object?> ||
         !value.containsKey("started_at") ||
-        _matches13(value["started_at"])) &&
+        _matches15(value["started_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("duration_ms") ||
-        _matches14(value["duration_ms"])) &&
+        _matches16(value["duration_ms"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("feeds_polled") ||
-        _matches15(value["feeds_polled"])) &&
+        _matches17(value["feeds_polled"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("new_papers") ||
-        _matches16(value["new_papers"])) &&
+        _matches18(value["new_papers"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("errors") ||
-        _matches17(value["errors"])) &&
+        _matches19(value["errors"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("purged") ||
-        _matches18(value["purged"])) &&
+        _matches20(value["purged"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("embedded_papers") ||
-        _matches19(value["embedded_papers"])) &&
+        _matches21(value["embedded_papers"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("pending_embeddings") ||
-        _matches20(value["pending_embeddings"])) &&
+        _matches22(value["pending_embeddings"])) &&
+    (value is! Map<String, Object?> ||
+        !value.containsKey("headlines_written") ||
+        _matches23(value["headlines_written"])) &&
+    (value is! Map<String, Object?> ||
+        !value.containsKey("pending_headlines") ||
+        _matches24(value["pending_headlines"])) &&
     ((value is Map<String, Object?>));
-bool _matches13(Object? value) => ((value is String));
-bool _matches14(Object? value) =>
-    ((value is num &&
-    (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches15(Object? value) =>
-    ((value is num &&
-    (value is int || (value.isFinite && value == value.truncateToDouble()))));
+bool _matches15(Object? value) => ((value is String));
 bool _matches16(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
@@ -97,7 +101,19 @@ bool _matches19(Object? value) =>
 bool _matches20(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches21(Object? value) => ((value == null));
+bool _matches21(Object? value) =>
+    ((value is num &&
+    (value is int || (value.isFinite && value == value.truncateToDouble()))));
+bool _matches22(Object? value) =>
+    ((value is num &&
+    (value is int || (value.isFinite && value == value.truncateToDouble()))));
+bool _matches23(Object? value) =>
+    ((value is num &&
+    (value is int || (value.isFinite && value == value.truncateToDouble()))));
+bool _matches24(Object? value) =>
+    ((value is num &&
+    (value is int || (value.isFinite && value == value.truncateToDouble()))));
+bool _matches25(Object? value) => ((value == null));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

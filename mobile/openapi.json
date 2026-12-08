@@ -468,6 +468,14 @@
           "pending_embeddings": {
             "type": "integer",
             "title": "Pending Embeddings"
+          },
+          "headlines_written": {
+            "type": "integer",
+            "title": "Headlines Written"
+          },
+          "pending_headlines": {
+            "type": "integer",
+            "title": "Pending Headlines"
           }
         },
         "type": "object",
@@ -479,7 +487,9 @@
           "errors",
           "purged",
           "embedded_papers",
-          "pending_embeddings"
+          "pending_embeddings",
+          "headlines_written",
+          "pending_headlines"
         ],
         "title": "CycleOut"
       },
@@ -627,6 +637,17 @@
             "type": "string",
             "title": "Source"
           },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
           "score": {
             "type": "number",
             "title": "Score"
@@ -652,6 +673,7 @@
           "published_at",
           "fetched_at",
           "source",
+          "headline",
           "score",
           "drawer_ids"
         ],

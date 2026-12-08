@@ -26,6 +26,7 @@ FeedPaperOut paper(int i) => FeedPaperOut(
   publishedAt: FeedPaperOutPublishedAt.fromJson('2026-11-10T00:00:00Z'),
   fetchedAt: DateTime.utc(2026, 11, 10, 6),
   source: 'arXiv — Computer Science',
+  headline: FeedPaperOutHeadline.fromJson(null),
   score: 0.8,
   drawerIds: const [1],
 );

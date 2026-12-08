@@ -28,6 +28,7 @@ void main() {
               'published_at': null,
               'fetched_at': '2026-11-10T08:00:00Z',
               'source': 'arxiv',
+              'headline': 'Batteries that last longer.',
               'score': 0.82,
               'drawer_ids': [3],
             },
@@ -52,6 +53,7 @@ void main() {
     expect(paper.authors, ['Øystein Kvalvåg']);
     expect(paper.primaryCategory, 'cond-mat.str-el');
     expect(paper.affiliation.asString, 'INFN');
+    expect(paper.headline.asString, 'Batteries that last longer.');
     expect(paper.publishedAt.hasNull, isTrue);
     expect(paper.fetchedAt, DateTime.utc(2026, 11, 10, 8));
     expect(paper.drawerIds, [3]);

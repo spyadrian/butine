@@ -7,6 +7,7 @@ export 'default_client/models/drawer_out.dart';
 export 'default_client/models/drawer_status.dart';
 export 'default_client/models/feed_paper_out.dart';
 export 'default_client/models/feed_paper_out_affiliation.dart';
+export 'default_client/models/feed_paper_out_headline.dart';
 export 'default_client/models/feed_paper_out_published_at.dart';
 export 'default_client/models/http_validation_error.dart';
 export 'default_client/models/paper_out.dart';
