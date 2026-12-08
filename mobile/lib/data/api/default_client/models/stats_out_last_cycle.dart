@@ -7,7 +7,7 @@ class StatsOutLastCycle {
 
   factory StatsOutLastCycle.fromJson(Object? json) {
     final hasCycleOut = _matches15(json);
-    final hasNull = _matches27(json);
+    final hasNull = _matches28(json);
     if (!(hasCycleOut || hasNull)) {
       throw const FormatException("No matching StatsOutLastCycle variant.");
     }
@@ -54,6 +54,7 @@ bool _matches16(Object? value) =>
         value.containsKey("headlines_written")) &&
     (value is! Map<String, Object?> ||
         value.containsKey("pending_headlines")) &&
+    (value is! Map<String, Object?> || value.containsKey("top_picks_read")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("started_at") ||
         _matches17(value["started_at"])) &&
@@ -84,6 +85,9 @@ bool _matches16(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("pending_headlines") ||
         _matches26(value["pending_headlines"])) &&
+    (value is! Map<String, Object?> ||
+        !value.containsKey("top_picks_read") ||
+        _matches27(value["top_picks_read"])) &&
     ((value is Map<String, Object?>));
 bool _matches17(Object? value) => ((value is String));
 bool _matches18(Object? value) =>
@@ -113,7 +117,10 @@ bool _matches25(Object? value) =>
 bool _matches26(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches27(Object? value) => ((value == null));
+bool _matches27(Object? value) =>
+    ((value is num &&
+    (value is int || (value.isFinite && value == value.truncateToDouble()))));
+bool _matches28(Object? value) => ((value == null));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

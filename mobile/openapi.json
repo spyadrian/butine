@@ -496,6 +496,10 @@
           "pending_headlines": {
             "type": "integer",
             "title": "Pending Headlines"
+          },
+          "top_picks_read": {
+            "type": "integer",
+            "title": "Top Picks Read"
           }
         },
         "type": "object",
@@ -509,7 +513,8 @@
           "embedded_papers",
           "pending_embeddings",
           "headlines_written",
-          "pending_headlines"
+          "pending_headlines",
+          "top_picks_read"
         ],
         "title": "CycleOut"
       },

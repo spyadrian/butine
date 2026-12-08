@@ -12,6 +12,7 @@ class CycleOut {
     required this.pendingEmbeddings,
     required this.headlinesWritten,
     required this.pendingHeadlines,
+    required this.topPicksRead,
     this.additionalProperties = const {},
   });
 
@@ -26,6 +27,7 @@ class CycleOut {
     pendingEmbeddings: _readJsonInteger(json["pending_embeddings"]),
     headlinesWritten: _readJsonInteger(json["headlines_written"]),
     pendingHeadlines: _readJsonInteger(json["pending_headlines"]),
+    topPicksRead: _readJsonInteger(json["top_picks_read"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -52,6 +54,8 @@ class CycleOut {
 
   final int pendingHeadlines;
 
+  final int topPicksRead;
+
   static const _knownKeys = <String>{
     "started_at",
     "duration_ms",
@@ -63,6 +67,7 @@ class CycleOut {
     "pending_embeddings",
     "headlines_written",
     "pending_headlines",
+    "top_picks_read",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -80,6 +85,7 @@ class CycleOut {
     "pending_embeddings": this.pendingEmbeddings,
     "headlines_written": this.headlinesWritten,
     "pending_headlines": this.pendingHeadlines,
+    "top_picks_read": this.topPicksRead,
   };
 }
 
