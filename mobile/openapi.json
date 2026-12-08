@@ -453,10 +453,6 @@
             "type": "integer",
             "title": "New Papers"
           },
-          "updated_papers": {
-            "type": "integer",
-            "title": "Updated Papers"
-          },
           "errors": {
             "type": "integer",
             "title": "Errors"
@@ -480,7 +476,6 @@
           "duration_ms",
           "feeds_polled",
           "new_papers",
-          "updated_papers",
           "errors",
           "purged",
           "embedded_papers",
@@ -570,10 +565,6 @@
             "type": "string",
             "title": "External Id"
           },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -636,7 +627,6 @@
         "type": "object",
         "required": [
           "external_id",
-          "version",
           "title",
           "authors",
           "abstract",
@@ -668,10 +658,6 @@
           "external_id": {
             "type": "string",
             "title": "External Id"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
           },
           "title": {
             "type": "string",
@@ -724,7 +710,6 @@
         "type": "object",
         "required": [
           "external_id",
-          "version",
           "title",
           "authors",
           "abstract",

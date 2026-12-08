@@ -5,7 +5,6 @@ import 'paper_out_published_at.dart';
 class PaperOut {
   const PaperOut({
     required this.externalId,
-    required this.version,
     required this.title,
     required this.authors,
     required this.abstract2,
@@ -23,7 +22,6 @@ class PaperOut {
     }
     return PaperOut(
       externalId: json["external_id"] as String,
-      version: _readJsonInteger(json["version"]),
       title: json["title"] as String,
       authors: (json["authors"] as List<Object?>)
           .map((item) => item as String)
@@ -45,8 +43,6 @@ class PaperOut {
 
   final String externalId;
 
-  final int version;
-
   final String title;
 
   final List<String> authors;
@@ -65,7 +61,6 @@ class PaperOut {
 
   static const _knownKeys = <String>{
     "external_id",
-    "version",
     "title",
     "authors",
     "abstract",
@@ -82,7 +77,6 @@ class PaperOut {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "external_id": this.externalId,
-    "version": this.version,
     "title": this.title,
     "authors": this.authors.map((item) => item).toList(),
     "abstract": this.abstract2,
@@ -92,14 +86,4 @@ class PaperOut {
     "fetched_at": this.fetchedAt.toUtc().toIso8601String(),
     "source": this.source,
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

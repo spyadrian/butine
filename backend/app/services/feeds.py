@@ -14,8 +14,7 @@ class FeedError(Exception):
 
 @dataclass(frozen=True)
 class PaperEntry:
-    external_id: str  # "arxiv:2410.12345", without the version
-    version: int
+    external_id: str  # "arxiv:2410.12345", the same for every version
     title: str
     authors: list[str]
     abstract: str
@@ -53,7 +52,6 @@ def parse_arxiv(entry, feed) -> PaperEntry | None:
         return None
     return PaperEntry(
         external_id=f"arxiv:{match[1]}",
-        version=int(match[2]),
         title=clean(entry.get("title", "")),
         authors=split_arxiv_authors(entry.get("author", "")),
         abstract=ARXIV_PREAMBLE.sub("", clean(entry.get("summary", ""))),

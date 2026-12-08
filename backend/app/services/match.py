@@ -60,11 +60,6 @@ def record_drawer_matches(session: Session, drawer_ids: list[int]) -> None:
     _record(session, Drawer.id.in_(drawer_ids))
 
 
-def forget_paper_matches(session: Session, paper_ids: list[int]) -> None:
-    """Drop the matches of papers whose text changed: they come back once re-embedded."""
-    session.execute(delete(Match).where(Match.paper_id.in_(paper_ids)))
-
-
 def rematch(session: Session) -> int:
     """Record every match again, e.g. after MATCH_THRESHOLD changed; return how many."""
     session.execute(delete(Match))

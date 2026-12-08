@@ -25,7 +25,6 @@ def drawer(session, headers):
         Paper(
             external_id="arxiv:2410.00001",
             source_id=session.query(Source).one().id,
-            version=1,
             title="Paper 1",
             authors=["Ada Lovelace"],
             abstract="Abstract.",
@@ -58,7 +57,6 @@ def test_feed_returns_one_shape(client, headers, drawer, path):
     assert response.json() == [
         {
             "external_id": "arxiv:2410.00001",
-            "version": 1,
             "title": "Paper 1",
             "authors": ["Ada Lovelace"],
             "abstract": "Abstract.",

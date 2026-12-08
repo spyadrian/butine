@@ -15,7 +15,6 @@ def add_paper(session, source, number, day):
         Paper(
             external_id=f"arxiv:2410.{number:05d}",
             source_id=source.id,
-            version=1,
             title=f"Paper {number}",
             authors=["Ada Lovelace"],
             abstract="Abstract.",
@@ -44,7 +43,6 @@ def test_lists_papers_newest_first_with_source_name(client, session):
     assert titles(response) == ["Paper 2", "Paper 3", "Paper 1"]
     assert response.json()[0] == {
         "external_id": "arxiv:2410.00002",
-        "version": 1,
         "title": "Paper 2",
         "authors": ["Ada Lovelace"],
         "abstract": "Abstract.",

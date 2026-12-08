@@ -18,7 +18,6 @@ void main() {
           jsonEncode([
             {
               'external_id': '2511.00001',
-              'version': 1,
               'title': 'Solid-state batteries',
               'authors': ['Øystein Kvalvåg'],
               'abstract': 'We study…',

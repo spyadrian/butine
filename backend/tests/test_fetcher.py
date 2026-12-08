@@ -72,17 +72,31 @@ def test_paper_in_two_archives_is_stored_once(session):
     assert paper.source_id == cs.id
 
 
-def test_newer_version_updates_and_older_does_not(session):
+def test_a_known_paper_received_in_a_newer_version_is_left_as_it_is(session):
     add_source(session, "cs")
-
     fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "Old title"))}))
-    make_due(session)
-    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 2, "New title"))}))
-    make_due(session)
-    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "Old title"))}))
-
     (paper,) = papers(session)
-    assert (paper.version, paper.title) == (2, "New title")
+    received = datetime(2026, 10, 20, tzinfo=UTC)
+    paper.embedding = [1.0] * 384
+    paper.fetched_at = received  # an older reception, so a reset would show
+    user = User(id=uuid.uuid4())
+    session.add(user)
+    session.flush()
+    drawer = Drawer(user_id=user.id, name="d", icon="label", prompt="p")
+    session.add(drawer)
+    session.flush()
+    session.add(Match(drawer_id=drawer.id, paper_id=paper.id, score=0.9))
+    session.flush()
+
+    make_due(session)
+    counts = fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 2, "New title"))}))
+
+    session.refresh(paper)
+    assert paper.title == "Old title"
+    assert paper.embedding is not None
+    assert paper.fetched_at == received  # not New again
+    assert session.scalars(select(Match.paper_id)).all() == [paper.id]
+    assert counts.new_papers == 0
 
 
 def test_conditional_headers_and_not_modified(session):
@@ -160,7 +174,7 @@ def test_failing_source_does_not_stop_others(session):
     assert [p.external_id for p in papers(session)] == ["arxiv:2410.1"]
 
 
-def test_cycle_counts_new_updated_and_errors(session):
+def test_cycle_counts_new_papers_and_errors(session):
     add_source(session, "cs")
     add_source(session, "broken")
     feeds = {"cs": arxiv_feed(("2410.1", 1, "A")), "broken": b"bad"}
@@ -172,41 +186,5 @@ def test_cycle_counts_new_updated_and_errors(session):
         serve({"cs": arxiv_feed(("2410.1", 2, "A"), ("2410.2", 1, "B")), "broken": b""}),
     )
 
-    assert first == FetchCounts(feeds_polled=2, new_papers=1, updated_papers=0, errors=1)
-    assert second == FetchCounts(feeds_polled=2, new_papers=1, updated_papers=1, errors=0)
-
-
-def test_newer_version_resets_embedding_and_older_does_not(session):
-    add_source(session, "cs")
-    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 2, "A"))}))
-    (paper,) = papers(session)
-
-    paper.embedding = [1.0] * 384
-    make_due(session)
-    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "A"))}))
-    session.refresh(paper)
-    assert paper.embedding is not None
-
-    make_due(session)
-    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 3, "A"))}))
-    session.refresh(paper)
-    assert paper.embedding is None
-
-
-def test_newer_version_forgets_its_matches_until_embedded_again(session):
-    add_source(session, "cs")
-    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "A"), ("2410.2", 1, "B"))}))
-    first, second = papers(session)
-    user = User(id=uuid.uuid4())
-    session.add(user)
-    session.flush()
-    drawer = Drawer(user_id=user.id, name="d", icon="label", prompt="p")
-    session.add(drawer)
-    session.flush()
-    session.add_all([Match(drawer_id=drawer.id, paper_id=p.id, score=0.9) for p in (first, second)])
-    session.flush()
-
-    make_due(session)
-    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 2, "A"), ("2410.2", 1, "B"))}))
-
-    assert session.scalars(select(Match.paper_id)).all() == [second.id]
+    assert first == FetchCounts(feeds_polled=2, new_papers=1, errors=1)
+    assert second == FetchCounts(feeds_polled=2, new_papers=1, errors=0)
