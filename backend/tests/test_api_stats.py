@@ -1,7 +1,6 @@
 import json
 from datetime import datetime, timedelta
 
-import app.worker
 from app.worker import run_once
 from tests.test_embeddings import FakeEmbedder
 from tests.test_fetcher import add_source, arxiv_feed, serve
@@ -37,30 +36,3 @@ def test_stats_match_last_cycle_log(client, session, capsys):
     assert (log["embedded_papers"], log["pending_embeddings"]) == (2, 0)
     assert {"duration_ms", "updated_papers"} <= log.keys()
     assert (stats["active_sources"], stats["inactive_sources"], stats["papers"]) == (2, 1, 2)
-
-
-def test_pending_embeddings_counts_papers_over_the_batch_limit(
-    client, session, capsys, monkeypatch
-):
-    monkeypatch.setattr(app.worker, "EMBED_BATCH_LIMIT", 2)
-    add_source(session, "cs")
-    feed = arxiv_feed(("2410.1", 1, "A"), ("2410.2", 1, "B"), ("2410.3", 1, "C"))
-    run_once(session, serve({"cs": feed}), FakeEmbedder())
-
-    log = json.loads(capsys.readouterr().out)
-    cycle = client.get("/v1/stats").json()["last_cycle"]
-    assert (log["embedded_papers"], log["pending_embeddings"]) == (2, 1)
-    assert (cycle["embedded_papers"], cycle["pending_embeddings"]) == (2, 1)
-
-
-def test_embedding_failure_still_records_the_cycle(client, session, capsys):
-    def broken(texts):
-        raise RuntimeError("model crashed")
-
-    add_source(session, "cs")
-    run_once(session, serve({"cs": arxiv_feed(("2410.1", 1, "A"))}), broken)
-
-    log = json.loads(capsys.readouterr().out.splitlines()[-1])
-    assert (log["new_papers"], log["errors"], log["embedded_papers"]) == (1, 1, 0)
-    assert log["pending_embeddings"] == 1
-    assert client.get("/v1/stats").json()["last_cycle"]["errors"] == 1

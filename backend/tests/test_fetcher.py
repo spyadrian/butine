@@ -4,7 +4,7 @@ import httpx2
 from sqlalchemy import select
 
 from app.models import Paper, Source
-from app.services.fetcher import run_cycle
+from app.services.fetcher import FetchCounts, fetch_due_sources
 
 
 def arxiv_feed(*papers: tuple[str, int, str]) -> bytes:
@@ -53,9 +53,9 @@ def test_two_cycles_do_not_duplicate(session):
     add_source(session, "cs")
     client = serve({"cs": arxiv_feed(("2410.1", 1, "A"), ("2410.2", 1, "B"))})
 
-    run_cycle(session, client)
+    fetch_due_sources(session, client)
     make_due(session)
-    run_cycle(session, client)
+    fetch_due_sources(session, client)
 
     assert [p.external_id for p in papers(session)] == ["arxiv:2410.1", "arxiv:2410.2"]
 
@@ -65,7 +65,7 @@ def test_paper_in_two_archives_is_stored_once(session):
     add_source(session, "math")
     feed = arxiv_feed(("2410.1", 1, "A"))
 
-    run_cycle(session, serve({"cs": feed, "math": feed}))
+    fetch_due_sources(session, serve({"cs": feed, "math": feed}))
 
     (paper,) = papers(session)
     assert paper.source_id == cs.id
@@ -74,11 +74,11 @@ def test_paper_in_two_archives_is_stored_once(session):
 def test_newer_version_updates_and_older_does_not(session):
     add_source(session, "cs")
 
-    run_cycle(session, serve({"cs": arxiv_feed(("2410.1", 1, "Old title"))}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "Old title"))}))
     make_due(session)
-    run_cycle(session, serve({"cs": arxiv_feed(("2410.1", 2, "New title"))}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 2, "New title"))}))
     make_due(session)
-    run_cycle(session, serve({"cs": arxiv_feed(("2410.1", 1, "Old title"))}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "Old title"))}))
 
     (paper,) = papers(session)
     assert (paper.version, paper.title) == (2, "New title")
@@ -88,7 +88,7 @@ def test_conditional_headers_and_not_modified(session):
     source = add_source(session, "cs", etag='"e0"', last_modified="Mon, 26 Oct 2026 00:00:00 GMT")
     requests = []
 
-    run_cycle(session, serve({"cs": b""}, requests))
+    fetch_due_sources(session, serve({"cs": b""}, requests))
 
     (request,) = requests
     assert request.headers["If-None-Match"] == '"e0"'
@@ -99,7 +99,7 @@ def test_conditional_headers_and_not_modified(session):
 
 def test_etag_is_stored(session):
     source = add_source(session, "cs")
-    run_cycle(session, serve({"cs": arxiv_feed()}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed()}))
     assert source.etag == '"e1"'
 
 
@@ -108,7 +108,7 @@ def test_source_not_due_is_not_fetched(session):
     add_source(session, "off", active=False)
     requests = []
 
-    run_cycle(session, serve({}, requests))
+    fetch_due_sources(session, serve({}, requests))
 
     assert requests == []
 
@@ -123,7 +123,7 @@ def test_backoff_grows_and_is_capped(session):
     for _ in range(8):
         make_due(session)
         start = datetime.now(UTC)
-        run_cycle(session, failing())
+        fetch_due_sources(session, failing())
         delays.append(round((source.next_fetch_at - start) / timedelta(minutes=1)))
 
     assert delays == [30, 60, 120, 240, 480, 960, 1440, 1440]
@@ -133,14 +133,14 @@ def test_backoff_grows_and_is_capped(session):
 
 def test_tenth_failure_deactivates_source(session):
     source = add_source(session, "cs", consecutive_failures=9)
-    run_cycle(session, serve({"cs": b"not a feed"}))
+    fetch_due_sources(session, serve({"cs": b"not a feed"}))
     assert (source.active, source.consecutive_failures) == (False, 10)
     assert "unreadable feed" in source.last_error
 
 
 def test_success_resets_failures(session):
     source = add_source(session, "cs", consecutive_failures=3)
-    run_cycle(session, serve({"cs": arxiv_feed()}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed()}))
     assert source.consecutive_failures == 0
 
 
@@ -153,7 +153,7 @@ def test_failing_source_does_not_stop_others(session):
             raise httpx2.ConnectError("down", request=request)
         return httpx2.Response(200, content=arxiv_feed(("2410.1", 1, "A")))
 
-    run_cycle(session, httpx2.Client(transport=httpx2.MockTransport(handler)))
+    fetch_due_sources(session, httpx2.Client(transport=httpx2.MockTransport(handler)))
 
     assert broken.consecutive_failures == 1
     assert [p.external_id for p in papers(session)] == ["arxiv:2410.1"]
@@ -162,30 +162,31 @@ def test_failing_source_does_not_stop_others(session):
 def test_cycle_counts_new_updated_and_errors(session):
     add_source(session, "cs")
     add_source(session, "broken")
-    first = run_cycle(session, serve({"cs": arxiv_feed(("2410.1", 1, "A")), "broken": b"bad"}))
+    feeds = {"cs": arxiv_feed(("2410.1", 1, "A")), "broken": b"bad"}
+    first = fetch_due_sources(session, serve(feeds))
     make_due(session)
 
-    second = run_cycle(
+    second = fetch_due_sources(
         session,
         serve({"cs": arxiv_feed(("2410.1", 2, "A"), ("2410.2", 1, "B")), "broken": b""}),
     )
 
-    assert first == {"feeds_polled": 2, "new_papers": 1, "updated_papers": 0, "errors": 1}
-    assert second == {"feeds_polled": 2, "new_papers": 1, "updated_papers": 1, "errors": 0}
+    assert first == FetchCounts(feeds_polled=2, new_papers=1, updated_papers=0, errors=1)
+    assert second == FetchCounts(feeds_polled=2, new_papers=1, updated_papers=1, errors=0)
 
 
 def test_newer_version_resets_embedding_and_older_does_not(session):
     add_source(session, "cs")
-    run_cycle(session, serve({"cs": arxiv_feed(("2410.1", 2, "A"))}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 2, "A"))}))
     (paper,) = papers(session)
 
     paper.embedding = [1.0] * 384
     make_due(session)
-    run_cycle(session, serve({"cs": arxiv_feed(("2410.1", 1, "A"))}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "A"))}))
     session.refresh(paper)
     assert paper.embedding is not None
 
     make_due(session)
-    run_cycle(session, serve({"cs": arxiv_feed(("2410.1", 3, "A"))}))
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 3, "A"))}))
     session.refresh(paper)
     assert paper.embedding is None
