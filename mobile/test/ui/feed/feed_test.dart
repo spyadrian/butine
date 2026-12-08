@@ -31,6 +31,8 @@ FeedPaperOut paper(int i) => FeedPaperOut(
   drawerIds: const [1],
   topPick: false,
   lead: false,
+  keyFigures: const [],
+  hasCode: FeedPaperOutHasCode.fromJson(null),
 );
 
 /// Serves [total] papers, newest first, in pages; throws [failure] if set.

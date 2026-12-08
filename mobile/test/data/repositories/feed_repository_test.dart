@@ -60,6 +60,8 @@ void main() {
                 'drawer_ids': [7],
                 'top_pick': false,
                 'lead': false,
+                'key_figures': [],
+                'has_code': null,
               },
             ]),
             200,

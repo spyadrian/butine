@@ -686,6 +686,24 @@
           "lead": {
             "type": "boolean",
             "title": "Lead"
+          },
+          "key_figures": {
+            "items": {
+              "$ref": "#/components/schemas/KeyFigureOut"
+            },
+            "type": "array",
+            "title": "Key Figures"
+          },
+          "has_code": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Code"
           }
         },
         "type": "object",
@@ -705,7 +723,9 @@
           "score",
           "drawer_ids",
           "top_pick",
-          "lead"
+          "lead",
+          "key_figures",
+          "has_code"
         ],
         "title": "FeedPaperOut"
       },
@@ -721,6 +741,24 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "KeyFigureOut": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "KeyFigureOut"
       },
       "PaperOut": {
         "properties": {

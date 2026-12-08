@@ -33,6 +33,10 @@ void main() {
               'drawer_ids': [3],
               'top_pick': false,
               'lead': false,
+              'key_figures': [
+                {'value': '2x', 'label': 'cycle life'},
+              ],
+              'has_code': true,
             },
           ]),
         )
@@ -59,5 +63,8 @@ void main() {
     expect(paper.publishedAt.hasNull, isTrue);
     expect(paper.fetchedAt, DateTime.utc(2026, 11, 10, 8));
     expect(paper.drawerIds, [3]);
+    expect(paper.keyFigures.single.value, '2x');
+    expect(paper.keyFigures.single.label, 'cycle life');
+    expect(paper.hasCode.asBoolean, isTrue);
   });
 }
