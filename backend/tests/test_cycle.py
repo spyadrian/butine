@@ -1,12 +1,14 @@
+import math
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
-from app.models import Drawer, Match, Paper, User
+from app.models import Base, Drawer, Match, Paper, User
 from app.services import cycle as cycle_module
 from app.services import embeddings
 from app.services.cycle import run_cycle
+from app.services.llm import KeyFigure, TopPickReading
 from tests.test_embeddings import FakeEmbedder
 from tests.test_fetcher import FakeArxiv, add_source, ago, arxiv_with
 from tests.test_purge import add_paper
@@ -83,16 +85,29 @@ def test_papers_over_the_batch_limit_stay_pending(session, monkeypatch):
     assert (cycle.embedded_papers, cycle.pending_embeddings) == (2, 1)
 
 
-class FakeLLM:
-    """Write "Headline: <title>" for each paper and remember the titles it was given."""
+READING = TopPickReading(
+    key_figures=[KeyFigure("93.4%", "top-1 accuracy"), KeyFigure("4x", "less memory")],
+    affiliation="ETH Zurich",
+    has_code=True,
+)
 
-    def __init__(self, headline=lambda title: f"Headline: {title}"):
-        self.headline = headline
+
+class FakeLLM:
+    """Write "Headline: <title>" for each paper, read every top pick as READING, and remember
+    the titles and texts it was given."""
+
+    def __init__(self, headline=lambda title: f"Headline: {title}", reading=lambda title: READING):
+        self.headline, self.reading = headline, reading
         self.titles: list[str] = []
+        self.read: list[tuple[str, str | None]] = []  # (title, full text) of each top pick read
 
     def write_headline(self, title: str, abstract: str) -> str | None:
         self.titles.append(title)
         return self.headline(title)
+
+    def read_top_pick(self, title: str, abstract: str, full_text: str | None):
+        self.read.append((title, full_text))
+        return self.reading(title)
 
 
 def add_drawer(session) -> None:
@@ -104,8 +119,9 @@ def add_drawer(session) -> None:
     session.flush()
 
 
-def add_unmatched_paper(session, title: str) -> None:
-    """An embedded paper orthogonal to every FakeEmbedder vector: no drawer keeps it."""
+def add_unmatched_paper(session, title: str, similarity: float = 0.0) -> None:
+    """An embedded paper at `similarity` of every FakeEmbedder vector: 0, no drawer keeps it."""
+    rest = math.sqrt(1 - similarity**2)
     source = add_source(session, f"src-{title}")
     session.add(
         Paper(
@@ -116,7 +132,7 @@ def add_unmatched_paper(session, title: str) -> None:
             abstract="A",
             categories=[],
             link="https://example.org",
-            embedding=[0.0, 0.0, 1.0] + [0.0] * 381,
+            embedding=[0.6 * similarity, 0.8 * similarity, rest] + [0.0] * 381,
         )
     )
     session.flush()
@@ -213,3 +229,188 @@ def test_an_llm_failure_counts_one_error_and_keeps_the_rest(session):
     assert session.scalar(select(func.count()).select_from(Match)) == 3
     assert headlines(session) == {"First": "Headline: First", "Second": None, "Third": None}
     assert (cycle.headlines_written, cycle.pending_headlines) == (1, 2)
+
+
+FULL_TEXT = "<html><body><p>Our secret sauce reaches 93.4% top-1 accuracy.</p></body></html>"
+STORED_KEY_FIGURES = [
+    {"value": "93.4%", "label": "top-1 accuracy"},
+    {"value": "4x", "label": "less memory"},
+]
+
+
+def readings(session) -> dict[str, tuple]:
+    """By title: (key figures, affiliation, has code, read)."""
+    rows = session.execute(
+        select(
+            Paper.title,
+            Paper.key_figures,
+            Paper.affiliation,
+            Paper.has_code,
+            Paper.top_pick_read_at.is_not(None),
+        )
+    )
+    return {title: tuple(rest) for title, *rest in rows}
+
+
+def stored_anywhere(session, phrase: str) -> bool:
+    """Whether any row of any table holds the phrase."""
+    for table in Base.metadata.sorted_tables:
+        rows = session.scalars(text(f"SELECT t::text FROM {table.name} t"))
+        if any(phrase in row for row in rows):
+            return True
+    return False
+
+
+def test_a_top_pick_is_read_in_full_and_only_what_was_read_from_it_is_kept(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    add_unmatched_paper(session, "Close", similarity=0.83)  # a match, not a top pick
+    arxiv = FakeArxiv()
+    api_affiliation = "<author><name>A</name><arxiv:affiliation>INFN</arxiv:affiliation></author>"
+    arxiv.add("cs", "2410.1", ago(hours=1), title="Top", extra=api_affiliation)
+    arxiv.html["2410.1"] = FULL_TEXT
+    llm = FakeLLM()
+
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+
+    assert cycle.errors == 0
+    assert arxiv.html_reads() == ["/html/2410.1v1"]
+    assert llm.read == [("Top", "Our secret sauce reaches 93.4% top-1 accuracy.")]
+    assert readings(session) == {
+        "Top": (STORED_KEY_FIGURES, "ETH Zurich", True, True),  # the text's affiliation wins
+        "Close": (None, None, None, False),
+    }
+    assert not stored_anywhere(session, "secret sauce")
+
+
+def test_a_top_pick_is_read_once(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+    llm = FakeLLM()
+
+    run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+    run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+
+    assert len(llm.read) == 1
+    assert len(arxiv.html_reads()) == 1
+
+
+def test_a_top_pick_without_html_version_is_marked_read_without_key_figures(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = FakeArxiv()
+    arxiv.add("cs", "2410.1", ago(hours=1), title="PDF only")
+    llm = FakeLLM()
+
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+
+    assert cycle.errors == 0
+    assert llm.read == []
+    assert readings(session) == {"PDF only": ([], None, None, True)}
+
+
+def test_a_top_pick_with_no_telling_number_is_kept_without_key_figures(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+    theory = TopPickReading(key_figures=[], affiliation=None, has_code=None)
+
+    run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM(reading=lambda title: theory))
+
+    assert readings(session) == {"T": ([], None, None, True)}
+
+
+def test_a_setting_reads_the_abstract_alone(session, monkeypatch):
+    monkeypatch.setattr(cycle_module, "TOP_PICK_FULL_TEXT", False)
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = FakeArxiv()
+    arxiv.add("cs", "2410.1", ago(hours=1), title="Top")
+    arxiv.html["2410.1"] = FULL_TEXT
+    llm = FakeLLM()
+
+    run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+
+    assert arxiv.html_reads() == []
+    assert llm.read == [("Top", None)]
+    assert readings(session) == {"Top": (STORED_KEY_FIGURES, "ETH Zurich", True, True)}
+
+
+def test_top_pick_reads_are_capped_per_pass_newest_first(session, monkeypatch):
+    monkeypatch.setattr(cycle_module, "TOP_PICK_READ_LIMIT", 2)
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = FakeArxiv()
+    for hours, title in ((3, "Oldest"), (1, "Newest"), (2, "Middle")):
+        arxiv.add("cs", f"2410.{hours}", ago(hours=hours), title=title)
+        arxiv.html[f"2410.{hours}"] = FULL_TEXT
+    llm = FakeLLM()
+
+    run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+
+    assert [title for title, _ in llm.read] == ["Newest", "Middle"]
+    run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+    assert [title for title, _ in llm.read][2:] == ["Oldest"]
+
+
+def test_an_llm_failure_while_reading_counts_one_error_and_is_retried(session):
+    def down(title):
+        raise RuntimeError("API down")
+
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM(reading=down))
+
+    assert (cycle.errors, cycle.headlines_written) == (1, 1)
+    assert readings(session) == {"T": (None, None, None, False)}
+    run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM())
+    assert readings(session) == {"T": (STORED_KEY_FIGURES, "ETH Zurich", True, True)}
+
+
+def test_an_arxiv_failure_while_reading_counts_one_error_and_is_retried(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+    arxiv.html_down = True
+    llm = FakeLLM()
+
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+
+    assert cycle.errors == 1
+    assert llm.read == []
+    arxiv.html_down = False
+    run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+    assert readings(session)["T"][3] is True
+
+
+def test_a_reading_off_format_is_dropped_and_retried_next_pass(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM(reading=lambda t: None))
+
+    assert cycle.errors == 0
+    assert readings(session) == {"T": (None, None, None, False)}
+    run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM())
+    assert readings(session)["T"][3] is True
+
+
+def test_without_an_llm_top_picks_are_not_read(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), None)
+
+    assert cycle.errors == 0
+    assert arxiv.html_reads() == []

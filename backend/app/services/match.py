@@ -6,8 +6,8 @@ The worker records the matches when it embeds a paper or a drawer; the Feed only
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import ColumnElement, delete, exists, func, select, true
-from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
+from sqlalchemy import ColumnElement, cast, delete, exists, func, literal, select, true
+from sqlalchemy.dialects.postgresql import JSONB, aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
 from app.config import BACKFILL_DAYS, MATCH_THRESHOLD, TOP_PICK_THRESHOLD
@@ -80,7 +80,8 @@ def matches(
 ):
     """The Feed: the matches of the user's active drawers (All), or of one drawer.
 
-    Each row has the paper columns, its `headline` (None until written), `score` (the best
+    Each row has the paper columns, its `headline` (None until written), its `key_figures`
+    ([] until read in full) and `has_code` (None until read, or unknown), `score` (the best
     among the drawers), `drawer_ids`, `top_pick`: whether that best score reaches
     TOP_PICK_THRESHOLD, so in All a top pick of any active drawer, and in one drawer a top
     pick of that drawer; and `lead`: a top pick submitted less than LEAD_HOURS before `now`.
@@ -105,6 +106,8 @@ def matches(
         select(
             *PAPER_COLUMNS,
             Paper.headline,
+            func.coalesce(Paper.key_figures, cast(literal("[]"), JSONB)).label("key_figures"),
+            Paper.has_code,
             func.max(Match.score).label("score"),
             func.array_agg(aggregate_order_by(Drawer.id, Drawer.id)).label("drawer_ids"),
             top_pick.label("top_pick"),

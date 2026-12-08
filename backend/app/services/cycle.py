@@ -1,4 +1,4 @@
-"""Cycle: one pass of the worker (fetch, purge, embed, headlines) and its record."""
+"""Cycle: one pass of the worker (fetch, purge, embed, headlines, top picks) and its record."""
 
 import logging
 import time
@@ -8,13 +8,20 @@ import httpx2
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import EMBED_BATCH_LIMIT, HEADLINE_BATCH_LIMIT, PAPER_RETENTION_DAYS
+from app.config import (
+    EMBED_BATCH_LIMIT,
+    HEADLINE_BATCH_LIMIT,
+    PAPER_RETENTION_DAYS,
+    TOP_PICK_FULL_TEXT,
+    TOP_PICK_READ_LIMIT,
+)
 from app.models import FetchCycle, Paper
 from app.services.embeddings import Embed, embed_pending
 from app.services.fetcher import fetch_due_sources
 from app.services.headlines import pending_headlines, write_headlines
 from app.services.llm import LLM
 from app.services.purge import purge_fetch_cycles, purge_papers
+from app.services.top_picks import read_top_picks
 
 
 def _papers_without_embedding(session: Session) -> int:
@@ -36,13 +43,28 @@ def _write_headlines(session: Session, llm: LLM | None) -> tuple[int, int]:
     return pending_before - pending_headlines(session), errors
 
 
+def _read_top_picks(session: Session, client: httpx2.Client, llm: LLM | None) -> int:
+    """Read the top picks due under the cap; return the errors. No LLM: skipped."""
+    if llm is None:
+        return 0
+    try:
+        read_top_picks(session, client, llm, TOP_PICK_READ_LIMIT, TOP_PICK_FULL_TEXT)
+    except Exception:
+        logging.exception("reading top picks failed")
+        session.rollback()  # readings committed before the failure stay
+        return 1
+    return 0
+
+
 def run_cycle(
     session: Session, client: httpx2.Client, embed: Embed, llm: LLM | None = None
 ) -> FetchCycle:
-    """Fetch the due sources, purge, embed, write headlines, then commit the cycle's record.
+    """Fetch the due sources, purge, embed, write headlines, read top picks, then commit the
+    cycle's record.
 
-    An embedding or LLM failure counts as one error each; what was done before it stays.
-    Without an LLM (no API key), the headlines are skipped and keep waiting.
+    An embedding failure, an LLM failure while writing headlines, and a failure (LLM or arXiv)
+    while reading top picks count as one error each; what was done before it stays.
+    Without an LLM (no API key), headlines and top picks are skipped and keep waiting.
     """
     started_at = datetime.now(UTC)
     start = time.monotonic()
@@ -61,6 +83,7 @@ def run_cycle(
     pending = _papers_without_embedding(session)
     headlines_written, headline_errors = _write_headlines(session, llm)
     errors += headline_errors
+    errors += _read_top_picks(session, client, llm)
     cycle = FetchCycle(
         started_at=started_at,
         duration_ms=round((time.monotonic() - start) * 1000),

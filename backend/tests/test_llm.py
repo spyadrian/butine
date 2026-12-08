@@ -6,7 +6,7 @@ import anthropic
 import httpx2
 import pytest
 
-from app.services.llm import ClaudeLLM
+from app.services.llm import ClaudeLLM, KeyFigure, TopPickReading
 
 
 class FakeAnthropic:
@@ -78,3 +78,81 @@ def test_a_provider_failure_raises():
 
     with pytest.raises(anthropic.APIStatusError):
         api.llm().write_headline("T", "A")
+
+
+def reading(**fields) -> dict:
+    return {"key_figures": [], "first_author_affiliation": "", "code": "unknown"} | fields
+
+
+def test_reads_a_top_pick_into_key_figures_affiliation_and_code():
+    api = FakeAnthropic(
+        message(
+            reading(
+                key_figures=[
+                    {"value": " 93.4% ", "label": " top-1 accuracy on ImageNet "},
+                    {"value": "4x", "label": "less memory"},
+                ],
+                first_author_affiliation=" ETH Zurich ",
+                code="yes",
+            )
+        )
+    )
+
+    result = api.llm().read_top_pick("A title", "An abstract.", "The full text.")
+
+    assert result == TopPickReading(
+        key_figures=[
+            KeyFigure(value="93.4%", label="top-1 accuracy on ImageNet"),
+            KeyFigure(value="4x", label="less memory"),
+        ],
+        affiliation="ETH Zurich",
+        has_code=True,
+    )
+    assert api.requests[0]["model"] == "claude-haiku-5-5"
+    assert "The full text." in api.requests[0]["messages"][0]["content"]
+
+
+def test_a_top_pick_without_a_telling_number_has_no_key_figures():
+    api = FakeAnthropic(message(reading(code="no")))
+
+    result = api.llm().read_top_pick("T", "A", "Text.")
+
+    assert result == TopPickReading(key_figures=[], affiliation=None, has_code=False)
+
+
+def test_reads_the_abstract_alone_when_given_no_full_text():
+    api = FakeAnthropic(message(reading()))
+
+    result = api.llm().read_top_pick("T", "The abstract.", None)
+
+    assert result == TopPickReading(key_figures=[], affiliation=None, has_code=None)
+    assert "The abstract." in api.requests[0]["messages"][0]["content"]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        message(reading(key_figures=[{"value": f"{n}%", "label": "x"} for n in range(3)])),
+        message(reading(key_figures=[{"value": "", "label": "accuracy"}])),
+        message(reading(key_figures=[{"value": "12%", "label": "  "}])),
+        message(reading(key_figures=[{"value": "fast", "label": "speed"}])),  # no number
+        message(reading(key_figures=[{"value": "1" * 17, "label": "too long a value"}])),
+        message(reading(key_figures=[{"value": "12%", "label": "x" * 41}])),
+        message(reading(key_figures=["12%"])),
+        message(reading(code="maybe")),
+        message(reading(first_author_affiliation=3)),
+        message(reading(first_author_affiliation="x" * 201)),
+        message({"key_figures": []}),
+        message("not json"),
+        message(reading(), stop_reason="max_tokens"),
+    ],
+)
+def test_rejects_a_reading_off_format(reply):
+    assert FakeAnthropic(reply).llm().read_top_pick("T", "A", "Text.") is None
+
+
+def test_a_provider_failure_while_reading_raises():
+    api = FakeAnthropic(httpx2.Response(500, json={"type": "error", "error": {}}))
+
+    with pytest.raises(anthropic.APIStatusError):
+        api.llm().read_top_pick("T", "A", "Text.")

@@ -35,7 +35,7 @@ def main() -> None:
 
     llm = ClaudeLLM(anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)) if ANTHROPIC_API_KEY else None
     if llm is None:
-        logging.warning("no ANTHROPIC_API_KEY: headlines are skipped")
+        logging.warning("no ANTHROPIC_API_KEY: headlines and top pick readings are skipped")
 
     with api_client() as client:
         while True:

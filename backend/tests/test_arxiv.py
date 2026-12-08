@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx2
 import pytest
 
-from app.services.arxiv import ArxivError, parse_atom
+from app.services.arxiv import ArxivError, api_client, parse_atom, read_full_text
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -90,3 +91,71 @@ def test_an_entry_without_primary_category_or_affiliation_gets_empty_values():
         )
     ).entries
     assert (entry.primary_category, entry.affiliation) == ("", None)
+
+
+LATEXML = b"""<!DOCTYPE html><html><head><title>Paper</title>
+<style>.ltx_title { color: red }</style><script>var tracker = 1;</script></head>
+<body><article class="ltx_document"><h1 class="ltx_title">A Paper</h1>
+<div class="ltx_authors">Ada Lovelace<br/>ETH Zurich</div>
+<p class="ltx_p">We reach <math alttext="93.4\\%"><semantics><mn>93.4</mn>
+<annotation encoding="application/x-tex">93.4\\%</annotation></semantics></math> accuracy
+&amp; release the code at https://github.com/ada/paper.</p></article></body></html>"""
+
+
+class FakeArxivHtml:
+    """arxiv.org/html: the papers it has a version of, answered at fake times."""
+
+    def __init__(self, pages: dict[str, bytes], status: int = 200):
+        self.pages, self.status = pages, status
+        self.clock = 100.0
+        self.sent: list[tuple[float, str]] = []
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        self.sent.append((self.clock, request.url.path))
+        self.clock += 0.5  # the answer takes half a second
+        if self.status != 200:
+            return httpx2.Response(self.status)
+        page = self.pages.get(request.url.path.removeprefix("/html/"))
+        if page is None:
+            return httpx2.Response(404, text="No HTML for this paper")
+        return httpx2.Response(200, content=page)
+
+    def sleep(self, seconds: float) -> None:
+        self.clock += seconds
+
+    def client(self) -> httpx2.Client:
+        return api_client(httpx2.MockTransport(self.handle), lambda: self.clock, self.sleep)
+
+
+def test_reads_the_text_of_the_first_version():
+    arxiv = FakeArxivHtml({"2410.12345v1": LATEXML})
+
+    text = read_full_text(arxiv.client(), "arxiv:2410.12345")
+
+    assert text == (
+        "A Paper Ada Lovelace ETH Zurich We reach 93.4 accuracy "
+        "& release the code at https://github.com/ada/paper."
+    )
+
+
+def test_a_paper_without_html_version_has_no_text():
+    assert read_full_text(FakeArxivHtml({}).client(), "arxiv:2410.12345") is None
+
+
+def test_an_html_failure_raises():
+    with pytest.raises(ArxivError):
+        read_full_text(FakeArxivHtml({}, status=503).client(), "arxiv:2410.12345")
+
+
+def test_html_reads_are_fifteen_seconds_apart_and_api_calls_three():
+    arxiv = FakeArxivHtml({})
+    client = arxiv.client()
+
+    for id_ in ("2410.1", "2410.2"):
+        read_full_text(client, f"arxiv:{id_}")
+        client.get("https://export.arxiv.org/api/query")
+
+    (html1, _), (api1, _), (html2, _), (api2, _) = arxiv.sent
+    assert 3 <= api1 - html1 < 15
+    assert html2 - html1 >= 15
+    assert 3 <= api2 - html2 < 15

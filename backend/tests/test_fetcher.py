@@ -26,6 +26,12 @@ class FakeArxiv:
         self.failing_pages: set[tuple[str, int]] = set()  # (query, start) answered 500
         self.down: set[str] = set()  # queries whose connection fails
         self.extras: dict[str, str] = {}  # raw XML added to a paper's entry, by id
+        self.html: dict[str, str] = {}  # arxiv.org/html pages, by id; any other id: 404
+        self.html_down = False  # arxiv.org/html answers 503
+
+    def html_reads(self) -> list[str]:
+        """The paths of the HTML versions asked for, in order."""
+        return [r.url.path for r in self.requests if r.url.path.startswith("/html/")]
 
     def add(
         self, query: str, id_: str, published: datetime, title: str = "T", extra: str = ""
@@ -38,6 +44,11 @@ class FakeArxiv:
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
+        if request.url.path.startswith("/html/"):
+            if self.html_down:
+                return httpx2.Response(503)
+            page = self.html.get(request.url.path.removeprefix("/html/").removesuffix("v1"))
+            return httpx2.Response(404) if page is None else httpx2.Response(200, text=page)
         params = request.url.params
         query, low, high = re.fullmatch(
             r"(.+) AND submittedDate:\[(\d{12}) TO (\d{12})\]", params["search_query"]

@@ -6,6 +6,7 @@ the worker tries again at its next pass. A provider failure raises.
 """
 
 import json
+from dataclasses import dataclass
 from typing import Protocol
 
 import anthropic
@@ -32,10 +33,107 @@ HEADLINE_SCHEMA = {
 }
 
 
+KEY_FIGURES_MAX = 2
+KEY_FIGURE_VALUE_MAX_LENGTH = 16  # "93.4%", "3.2x", "10^-17"
+KEY_FIGURE_LABEL_MAX_LENGTH = 40
+AFFILIATION_MAX_LENGTH = 200
+CODE_ANSWERS = {"yes": True, "no": False, "unknown": None}
+
+TOP_PICK_INSTRUCTIONS = f"""\
+You read a scientific paper for a reader who will only see a few facts about it on a phone.
+Report three things, using only what the paper says:
+
+- key_figures: at most {KEY_FIGURES_MAX} numbers that measure the paper's main result, each
+  with a value (at most {KEY_FIGURE_VALUE_MAX_LENGTH} characters, e.g. "93.4%", "3.2x",
+  "12 ms") and a short label (at most {KEY_FIGURE_LABEL_MAX_LENGTH} characters, e.g.
+  "top-1 accuracy on ImageNet"). Copy numbers as written; never round, combine or invent one.
+  A paper without a telling number (theory, a survey, a position) gets an empty list.
+- first_author_affiliation: the institution of the first author, as written, or "" when the
+  text does not give it.
+- code: "yes" when the paper links to its code (a repository, a project page with code),
+  "no" when it says the code is not released, "unknown" otherwise.
+"""
+
+TOP_PICK_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "key_figures": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"value": {"type": "string"}, "label": {"type": "string"}},
+                "required": ["value", "label"],
+                "additionalProperties": False,
+            },
+        },
+        "first_author_affiliation": {"type": "string"},
+        "code": {"type": "string", "enum": list(CODE_ANSWERS)},
+    },
+    "required": ["key_figures", "first_author_affiliation", "code"],
+    "additionalProperties": False,
+}
+
+
+@dataclass(frozen=True)
+class KeyFigure:
+    value: str  # "93.4%"
+    label: str  # "top-1 accuracy on ImageNet"
+
+
+@dataclass(frozen=True)
+class TopPickReading:
+    """What Butine keeps from reading a top pick; the text itself is never kept (ADR 0016)."""
+
+    key_figures: list[KeyFigure]  # at most two, none for a paper without a telling number
+    affiliation: str | None  # the first author's, None when the text does not give it
+    has_code: bool | None  # a link to the code: yes, no, or unknown
+
+
 class LLM(Protocol):
     def write_headline(self, title: str, abstract: str) -> str | None:
         """A headline for the paper, or None when the answer was off format (retry later)."""
         ...
+
+    def read_top_pick(
+        self, title: str, abstract: str, full_text: str | None
+    ) -> TopPickReading | None:
+        """Read a top pick (its abstract alone when `full_text` is None); None when off format."""
+        ...
+
+
+def _key_figure(item) -> KeyFigure | None:
+    if not isinstance(item, dict):
+        return None
+    value, label = item.get("value"), item.get("label")
+    if not isinstance(value, str) or not isinstance(label, str):
+        return None
+    value, label = value.strip(), label.strip()
+    if not any(c.isdigit() for c in value) or len(value) > KEY_FIGURE_VALUE_MAX_LENGTH:
+        return None
+    if not label or len(label) > KEY_FIGURE_LABEL_MAX_LENGTH:
+        return None
+    return KeyFigure(value=value, label=label)
+
+
+def _top_pick_reading(output: dict) -> TopPickReading | None:
+    """The reading in `output`, or None when any part of it is off format."""
+    items, affiliation, code = (
+        output.get("key_figures"),
+        output.get("first_author_affiliation"),
+        output.get("code"),
+    )
+    if not isinstance(items, list) or len(items) > KEY_FIGURES_MAX:
+        return None
+    figures = [_key_figure(item) for item in items]
+    if None in figures:
+        return None
+    if not isinstance(affiliation, str) or len(affiliation.strip()) > AFFILIATION_MAX_LENGTH:
+        return None
+    if code not in CODE_ANSWERS:
+        return None
+    return TopPickReading(
+        key_figures=figures, affiliation=affiliation.strip() or None, has_code=CODE_ANSWERS[code]
+    )
 
 
 class ClaudeLLM:
@@ -73,3 +171,12 @@ class ClaudeLLM:
         if not headline or len(headline) > HEADLINE_MAX_LENGTH or "\n" in headline:
             return None
         return headline
+
+    def read_top_pick(
+        self, title: str, abstract: str, full_text: str | None
+    ) -> TopPickReading | None:
+        content = f"Title: {title}\n\nAbstract: {abstract}"
+        if full_text is not None:
+            content += f"\n\nFull text:\n{full_text}"
+        output = self._structured(TOP_PICK_INSTRUCTIONS, content, TOP_PICK_SCHEMA)
+        return _top_pick_reading(output) if output is not None else None

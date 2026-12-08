@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import AwareDatetime
+from pydantic import AwareDatetime, BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.v1.papers import PaperOut
@@ -13,12 +13,20 @@ from app.services.match import matches
 router = APIRouter()
 
 
+class KeyFigureOut(BaseModel):
+    value: str  # "93.4%"
+    label: str  # "top-1 accuracy on ImageNet"
+
+
 class FeedPaperOut(PaperOut):
     headline: str | None  # one sentence to read in place of the title; null until written
     score: float  # cosine similarity with the prompt, the best among drawer_ids
     drawer_ids: list[int]  # the drawers that match the paper
     top_pick: bool  # a top pick of one of drawer_ids, see docs/adr/0006
     lead: bool  # in the section that opens the feed: a top pick submitted within 24h of as_of
+    # Read from a top pick's full text (docs/adr/0016), which also gives its affiliation.
+    key_figures: list[KeyFigureOut]  # at most two; [] until read, or without a telling number
+    has_code: bool | None  # whether it links to its code; null until read, or unknown
 
 
 # The time a read of the feed is made at, the same for each of its pages: the lead section

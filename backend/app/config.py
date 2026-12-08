@@ -15,5 +15,9 @@ EMBEDDING_MODEL = "ibm-granite/granite-embedding-small-english-r2"
 BACKFILL_DAYS = int(os.environ.get("BACKFILL_DAYS", "7"))  # a new drawer also gets recent papers
 # Headlines written per worker cycle, to bound a busy day's LLM spend.
 HEADLINE_BATCH_LIMIT = int(os.environ.get("HEADLINE_BATCH_LIMIT", "100"))
+# Top picks read per worker cycle; each HTML version waits 15 s after the last (robots.txt).
+TOP_PICK_READ_LIMIT = int(os.environ.get("TOP_PICK_READ_LIMIT", "20"))
+# false: a top pick is read from its abstract alone, without fetching its text (ADR 0016).
+TOP_PICK_FULL_TEXT = os.environ.get("TOP_PICK_FULL_TEXT", "true").lower() not in ("0", "false")
 # Without it the worker skips the LLM steps and the feed shows titles.
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY") or None

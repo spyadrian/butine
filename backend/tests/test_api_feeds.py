@@ -74,6 +74,8 @@ def test_feed_returns_one_shape(client, headers, drawer, path):
             "drawer_ids": [drawer.id],
             "top_pick": True,
             "lead": False,  # submitted long before now
+            "key_figures": [],  # not read in full yet
+            "has_code": None,
         }
     ]
 
@@ -111,3 +113,16 @@ def test_a_feed_paper_carries_its_headline_once_written(client, session, headers
     [paper] = client.get("/v1/feed", headers=headers).json()
 
     assert paper["headline"] == "Small models learn to fold proteins."
+
+
+def test_a_feed_paper_carries_what_reading_it_in_full_left(client, session, headers, drawer):
+    paper = session.query(Paper).one()
+    paper.key_figures = [{"value": "93.4%", "label": "top-1 accuracy"}]
+    paper.affiliation = "ETH Zurich"
+    paper.has_code = True
+    session.flush()
+
+    [paper] = client.get("/v1/feed", headers=headers).json()
+
+    assert paper["key_figures"] == [{"value": "93.4%", "label": "top-1 accuracy"}]
+    assert (paper["affiliation"], paper["has_code"]) == ("ETH Zurich", True)
