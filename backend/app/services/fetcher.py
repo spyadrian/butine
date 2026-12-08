@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Paper, Source
 from app.services.feeds import FeedError, PaperEntry, parse_feed
+from app.services.match import forget_paper_matches
 
 FETCH_INTERVAL = timedelta(minutes=30)
 MAX_BACKOFF = timedelta(hours=24)
@@ -34,16 +35,17 @@ def upsert_papers(session: Session, source: Source, entries: list[PaperEntry]) -
     stmt = insert(Paper).values([asdict(e) | {"source_id": source.id} for e in latest.values()])
     updated = ["version", "title", "authors", "abstract", "categories", "link", "published_at"]
     # Postgres leaves xmax at 0 on freshly inserted rows, so it tells inserts from updates.
-    inserted = session.scalars(
+    rows = session.execute(
         stmt.on_conflict_do_update(
             index_elements=[Paper.external_id],
             set_={col: stmt.excluded[col] for col in updated}
             | {"fetched_at": func.now(), "embedding": None},
             where=Paper.version < stmt.excluded.version,
-        ).returning(literal_column("xmax = 0"))
+        ).returning(Paper.id, literal_column("xmax = 0"))
     ).all()
-    new = sum(inserted)
-    return new, len(inserted) - new
+    forget_paper_matches(session, [paper_id for paper_id, inserted in rows if not inserted])
+    new = sum(inserted for _, inserted in rows)
+    return new, len(rows) - new
 
 
 def fetch_source(session: Session, client: httpx2.Client, source: Source) -> tuple[int, int]:

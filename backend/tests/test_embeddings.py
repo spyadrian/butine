@@ -3,7 +3,7 @@ import uuid
 import numpy as np
 from sqlalchemy import select
 
-from app.models import Drawer, Paper, Source, User
+from app.models import Drawer, Match, Paper, Source, User
 from app.services import embeddings
 from app.services.embeddings import embed_pending
 
@@ -86,3 +86,27 @@ def test_drawer_created_mid_batch_waits_one_chunk(session, monkeypatch):
 
     assert fake.calls[2] == ["new drawer"]
     assert len(fake.calls) == 5
+
+
+def recorded(session) -> set[tuple[int, int]]:
+    return {tuple(row) for row in session.execute(select(Match.drawer_id, Match.paper_id))}
+
+
+def test_records_the_matches_of_drawers_and_papers_it_embeds(session):
+    drawer = setup(session, papers=1)  # same vector for every text: everything matches
+    embed_pending(session, FakeEmbedder(), batch_limit=10)
+    (paper,) = session.scalars(select(Paper))
+    assert recorded(session) == {(drawer.id, paper.id)}
+
+    later = Drawer(user_id=drawer.user_id, name="q", icon="label", prompt="later")
+    session.add(later)
+    new = add_paper(session, 1, session.get(Source, paper.source_id))
+    session.flush()
+    embed_pending(session, FakeEmbedder(), batch_limit=10)
+
+    assert recorded(session) == {
+        (drawer.id, paper.id),
+        (drawer.id, new.id),
+        (later.id, paper.id),  # a new drawer gets the papers already there
+        (later.id, new.id),
+    }

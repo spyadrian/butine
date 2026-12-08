@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.models import Drawer, Paper, Source
+from app.services.match import rematch
 
 DRAWER_VECTOR = [1.0] + [0.0] * 383
 PAPER_VECTOR = [0.9, math.sqrt(1 - 0.9**2)] + [0.0] * 382  # similarity 0.9
@@ -45,6 +46,7 @@ def drawer(session, headers):
     )
     session.add(drawer)
     session.flush()
+    rematch(session)  # what the worker records when it embeds them
     return drawer
 
 

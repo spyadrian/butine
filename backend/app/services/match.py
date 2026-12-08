@@ -1,14 +1,17 @@
-"""Match: which papers a user's drawers keep, and how a text becomes a vector to compare."""
+"""Match: which papers a user's drawers keep, and how a text becomes a vector to compare.
+
+The worker records the matches when it embeds a paper or a drawer; the Feed only reads them.
+"""
 
 from datetime import timedelta
 
 import numpy as np
-from sqlalchemy import exists, func, select
-from sqlalchemy.dialects.postgresql import aggregate_order_by
+from sqlalchemy import ColumnElement, delete, exists, func, select, true
+from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
 from app.config import BACKFILL_DAYS, MATCH_THRESHOLD
-from app.models import NEWEST_FIRST, PAPER_COLUMNS, Drawer, Paper, Source, User
+from app.models import NEWEST_FIRST, PAPER_COLUMNS, Drawer, Match, Paper, Source, User
 from app.services.plan import active_drawers
 
 
@@ -29,6 +32,46 @@ def similarity(embedding):
     return 1 - Paper.embedding.cosine_distance(embedding)
 
 
+def _record(session: Session, among: ColumnElement[bool]) -> None:
+    """Record the matches between embedded papers and drawers, among those `among` selects."""
+    score = similarity(Drawer.embedding)
+    found = (
+        select(Drawer.id, Paper.id, score)
+        .select_from(Paper)
+        .join(Drawer, true())
+        .where(among, Paper.embedding.is_not(None), Drawer.embedding.is_not(None))
+        .where(score >= MATCH_THRESHOLD)
+    )
+    stmt = insert(Match).from_select(["drawer_id", "paper_id", "score"], found)
+    session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[Match.drawer_id, Match.paper_id], set_={"score": stmt.excluded.score}
+        )
+    )
+
+
+def record_paper_matches(session: Session, paper_ids: list[int]) -> None:
+    """Record the matches of papers just embedded, against every embedded drawer."""
+    _record(session, Paper.id.in_(paper_ids))
+
+
+def record_drawer_matches(session: Session, drawer_ids: list[int]) -> None:
+    """Record the matches of drawers just embedded, against every embedded paper."""
+    _record(session, Drawer.id.in_(drawer_ids))
+
+
+def forget_paper_matches(session: Session, paper_ids: list[int]) -> None:
+    """Drop the matches of papers whose text changed: they come back once re-embedded."""
+    session.execute(delete(Match).where(Match.paper_id.in_(paper_ids)))
+
+
+def rematch(session: Session) -> int:
+    """Record every match again, e.g. after MATCH_THRESHOLD changed; return how many."""
+    session.execute(delete(Match))
+    _record(session, true())
+    return session.scalar(select(func.count()).select_from(Match))
+
+
 def matches(session: Session, user: User, drawer_id: int | None = None, limit=50, offset=0):
     """The Feed: the matches of the user's active drawers (All), or of one drawer, newest first.
 
@@ -41,19 +84,20 @@ def matches(session: Session, user: User, drawer_id: int | None = None, limit=50
         if not session.scalar(select(exists().where(drawers))):
             return None
     drawers &= Drawer.id.in_(active_drawers(user))
-    # Pending drawers have no embedding: their score is NULL and never matches.
-    score = similarity(Drawer.embedding)
     published = func.coalesce(Paper.published_at, Paper.fetched_at)
     since = Drawer.created_at - timedelta(days=BACKFILL_DAYS)
     query = (
         select(
             *PAPER_COLUMNS,
-            func.max(score).label("score"),
+            func.max(Match.score).label("score"),
             func.array_agg(aggregate_order_by(Drawer.id, Drawer.id)).label("drawer_ids"),
         )
-        .join(Source)
-        .join(Drawer, drawers)
-        .where(score >= MATCH_THRESHOLD, published >= since)
+        .select_from(Match)
+        .join(Drawer, (Drawer.id == Match.drawer_id) & drawers)
+        .join(Paper, Paper.id == Match.paper_id)
+        .join(Source, Source.id == Paper.source_id)
+        # A threshold raised since the matches were recorded applies at once.
+        .where(Match.score >= MATCH_THRESHOLD, published >= since)
         .group_by(Paper.id, Source.id)
         .order_by(*NEWEST_FIRST)
         .limit(limit)
