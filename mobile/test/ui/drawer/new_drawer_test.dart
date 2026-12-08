@@ -99,6 +99,20 @@ void main() {
     });
   });
 
+  testWidgets('the example prompts are topics arXiv covers', (tester) async {
+    await pumpNewDrawer(tester, FakeDrawerRepository());
+
+    final labels = tester
+        .widgetList<ActionChip>(find.byType(ActionChip))
+        .map((chip) => (chip.label as Text).data);
+    expect(labels, [
+      'Solid-state battery electrolytes',
+      'Quantum error correction codes',
+      'Graph neural networks for molecules',
+      'Exoplanet atmospheres with JWST',
+    ]);
+  });
+
   testWidgets('Create stays disabled until both fields are valid', (
     tester,
   ) async {

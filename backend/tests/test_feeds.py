@@ -31,25 +31,6 @@ def test_arxiv_entries():
     assert replaced.authors[2] == "Øystein Gullbrekken"  # LaTeX "{\\O}ystein" in the feed
 
 
-def test_biorxiv_entries():
-    first, second = parse_feed("biorxiv", fixture("biorxiv.xml"))
-
-    assert first.external_id == "doi:10.64898/2026.10.22.760929"
-    assert first.version == 1
-    assert first.title == (
-        "What do navigating animals see? Reconstructing the visual histories of desert ants"
-    )
-    assert first.authors == ["Mangan, M.", "Millward, B.", "James, S.", "Baird, E."]
-    assert first.categories == ["Animal Behavior And Cognition"]
-    assert first.link == "https://www.biorxiv.org/content/10.64898/2026.10.22.760929v1"
-    assert first.published_at == datetime(2026, 10, 27, tzinfo=UTC)
-    assert first.abstract.startswith("To understand how brains translate")
-    assert first.abstract.endswith("ecologically relevant scenarios.")
-
-    assert second.authors[0] == "Whishaw, I. Q."
-    assert second.abstract.startswith("Catarrhine primates")
-
-
 def test_abstract_html_is_stripped():
     xml = b"""<rss version="2.0"><channel><item>
       <title>T</title><link>https://arxiv.org/abs/2410.12345</link>
@@ -67,7 +48,6 @@ def test_entry_without_identifier_is_skipped():
       <item><title>No id</title><link>https://example.org/x</link></item>
     </channel></rss>"""
     assert parse_feed("arxiv", xml) == []
-    assert parse_feed("biorxiv", xml) == []
 
 
 def test_malformed_feed_raises():
@@ -77,7 +57,7 @@ def test_malformed_feed_raises():
 
 def test_unknown_kind_raises():
     with pytest.raises(FeedError, match="kind"):
-        parse_feed("rss", fixture("arxiv.xml"))
+        parse_feed("biorxiv", fixture("arxiv.xml"))
 
 
 @pytest.mark.parametrize(

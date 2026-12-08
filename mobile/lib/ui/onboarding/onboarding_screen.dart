@@ -46,8 +46,8 @@ class OnboardingScreen extends StatelessWidget {
                 Text('Butine', style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 16),
                 Text(
-                  'Butine reads arXiv and bioRxiv every day and keeps the '
-                  'papers that match what you follow.',
+                  'Butine reads arXiv every day and keeps the papers that '
+                  'match what you follow.',
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 8),
