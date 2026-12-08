@@ -55,6 +55,18 @@ void main() {
     },
   );
 
+  testWidgets('says Butine reads arXiv, and only arXiv', (tester) async {
+    await pumpOnboarding(tester, FakeUserRepository());
+
+    expect(
+      find.text(
+        'Butine reads arXiv every day and keeps the papers that match what '
+        'you follow.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('registers and opens the drawer creation', (tester) async {
     final users = FakeUserRepository();
     await pumpOnboarding(tester, users);

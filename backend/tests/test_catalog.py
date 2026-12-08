@@ -1,10 +1,12 @@
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
-from app.models import Source
+from app.models import Paper, Source
 from app.services.catalog import CATALOG_PATH, CatalogError, load_catalog, sync_sources
+from tests.test_purge import add_paper
 
 
 def write_catalog(tmp_path: Path, content: str) -> Path:
@@ -54,7 +56,7 @@ def test_load_rejects_unknown_kind(tmp_path):
         tmp_path,
         """
 sources:
-  - {slug: a, name: A, url: "https://a.example/feed", kind: rss}
+  - {slug: a, name: A, url: "https://a.example/feed", kind: biorxiv}
 """,
     )
     with pytest.raises(CatalogError, match="kind"):
@@ -74,12 +76,26 @@ sources:
 
 
 def test_sync_adds_new_sources(session):
-    sync_sources(session, [entry("a"), entry("b", kind="biorxiv")])
+    sync_sources(session, [entry("a"), entry("b")])
 
     sources = sources_by_slug(session)
     assert set(sources) == {"a", "b"}
-    assert sources["b"].kind == "biorxiv"
-    assert sources["a"].active
+    assert sources["a"].active and sources["b"].active
+
+
+def test_sync_of_shipped_catalog_deactivates_biorxiv_and_keeps_its_papers(session):
+    biorxiv = entry("biorxiv-neuroscience", kind="biorxiv")
+    sync_sources(session, [biorxiv])
+    add_paper(session, "doi:10.1101/x", timedelta(days=1))
+    paper = session.scalars(select(Paper)).one()
+    paper.source_id = sources_by_slug(session)["biorxiv-neuroscience"].id
+
+    sync_sources(session, load_catalog(CATALOG_PATH))
+
+    sources = sources_by_slug(session)
+    assert not sources["biorxiv-neuroscience"].active
+    assert all(s.active for slug, s in sources.items() if slug.startswith("arxiv-"))
+    assert session.scalars(select(Paper.external_id)).all() == ["doi:10.1101/x"]
 
 
 def test_sync_updates_name_and_url(session):
