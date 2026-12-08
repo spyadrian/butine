@@ -43,7 +43,6 @@ class SettingsScreen extends StatelessWidget {
           ),
           heading('Sources'),
           const ListTile(title: Text('arXiv')),
-          const ListTile(title: Text('bioRxiv')),
           heading('About'),
           const ListTile(title: Text('Version'), trailing: Text(appVersion)),
         ],

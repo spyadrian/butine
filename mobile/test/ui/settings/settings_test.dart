@@ -53,7 +53,7 @@ void main() {
     expect(appVersion, version);
     expect(find.text(appVersion), findsOneWidget);
     expect(find.text('arXiv'), findsOneWidget);
-    expect(find.text('bioRxiv'), findsOneWidget);
+    expect(find.text('bioRxiv'), findsNothing);
   });
 
   for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
