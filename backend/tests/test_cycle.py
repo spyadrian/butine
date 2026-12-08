@@ -246,6 +246,38 @@ def test_an_answer_off_format_is_dropped_and_retried_next_pass(session):
     assert headlines(session)["Bad"] == "Headline: Bad"
 
 
+def test_a_paper_answered_off_format_three_times_leaves_the_queue(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    rejected = FakeLLM(lambda title: None)
+    run_cycle(session, arxiv_with("2410.1").client(), FakeEmbedder(), rejected)
+    run_cycle(session, FakeArxiv().client(), FakeEmbedder(), rejected)
+
+    third = run_cycle(session, FakeArxiv().client(), FakeEmbedder(), rejected)
+    assert third.pending_headlines == 0
+    fourth = run_cycle(session, FakeArxiv().client(), FakeEmbedder(), FakeLLM())
+
+    assert rejected.titles == ["T", "T", "T"]
+    assert (fourth.headlines_written, fourth.pending_headlines) == (0, 0)
+    assert headlines(session) == {"T": None}
+
+
+def test_provider_failures_do_not_take_a_paper_out_of_the_queue(session):
+    def down(title):
+        raise RuntimeError("API down")
+
+    add_source(session, "cs")
+    add_drawer(session)
+    run_cycle(session, arxiv_with("2410.1").client(), FakeEmbedder(), FakeLLM(down))
+    for _ in range(3):
+        run_cycle(session, FakeArxiv().client(), FakeEmbedder(), FakeLLM(down))
+
+    cycle = run_cycle(session, FakeArxiv().client(), FakeEmbedder(), FakeLLM())
+
+    assert headlines(session) == {"T": "Headline: T"}
+    assert cycle.headlines_written == 1
+
+
 def test_an_llm_failure_counts_one_error_and_keeps_the_rest(session):
     def down_after_one(title):
         if title == "Second":
@@ -437,6 +469,21 @@ def test_a_reading_off_format_is_dropped_and_retried_next_pass(session):
     assert readings(session) == {"T": (None, None, None, False)}
     run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM())
     assert readings(session)["T"][3] is True
+
+
+def test_a_top_pick_read_off_format_three_times_leaves_the_queue(session):
+    add_source(session, "cs")
+    add_drawer(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+    rejected = FakeLLM(reading=lambda title: None)
+
+    for _ in range(4):
+        run_cycle(session, arxiv.client(), FakeEmbedder(), rejected)
+    run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM())
+
+    assert len(rejected.read) == 3
+    assert readings(session) == {"T": (None, None, None, False)}
 
 
 def test_without_an_llm_top_picks_are_not_read(session):

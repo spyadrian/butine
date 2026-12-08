@@ -13,7 +13,12 @@ from app.services.llm import LLM
 from app.services.paper_queue import PaperQueue, Pass
 
 # A paper waits to be read once it is a top pick of an active drawer, whatever its other matches.
-TOP_PICKS = PaperQueue("reading top picks", Paper.top_pick_read_at.is_(None), TOP_PICK_THRESHOLD)
+TOP_PICKS = PaperQueue(
+    "reading top picks",
+    Paper.top_pick_read_at.is_(None),
+    TOP_PICK_THRESHOLD,
+    Paper.top_pick_rejections,
+)
 
 
 def read_top_picks(
@@ -24,7 +29,8 @@ def read_top_picks(
     With `full_text`, each one's HTML version is fetched through `client` and kept in memory
     only; a paper without one is marked read, without key figures. Without it, the LLM reads
     the abstract alone. Each reading is committed at once, so a failure (by arXiv or the LLM)
-    keeps those already read; an answer off format leaves the paper for next pass.
+    keeps those already read; an answer off format leaves the paper for next pass, up to
+    OFF_FORMAT_LIMIT of them.
     """
 
     def read(external_id: str, title: str, abstract: str) -> dict | None:

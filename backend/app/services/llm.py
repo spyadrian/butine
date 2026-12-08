@@ -2,7 +2,8 @@
 
 The worker receives an `LLM` the way it receives the embedding function, so tests inject a fake.
 Each operation asks for a structured output and checks it; an answer off format gives None, and
-the worker tries again at its next pass. A provider failure raises.
+the worker tries again at its next pass, a few times (paper_queue.OFF_FORMAT_LIMIT).
+A provider failure raises.
 """
 
 import json

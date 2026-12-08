@@ -3,7 +3,16 @@ from datetime import datetime
 from enum import StrEnum
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    SmallInteger,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -60,12 +69,17 @@ class Paper(Base):
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
     # One sentence written by the LLM once the paper has a match, shared by every user.
     headline: Mapped[str | None] = mapped_column(Text)
+    # Answers off format the LLM gave for its headline: at paper_queue.OFF_FORMAT_LIMIT, the
+    # paper leaves the queue.
+    headline_rejections: Mapped[int] = mapped_column(SmallInteger, server_default="0")
     # What reading a top pick in full left (ADR 0016); its text is never stored.
     # When it was read: once, even without an HTML version.
     top_pick_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # [{"value": "93.4%", "label": "top-1 accuracy"}], at most two; [] without a telling number.
     key_figures: Mapped[list[dict] | None] = mapped_column(JSONB)
     has_code: Mapped[bool | None]  # a link to its code: yes, no, or unknown (None)
+    # The same for reading it as a top pick.
+    top_pick_rejections: Mapped[int] = mapped_column(SmallInteger, server_default="0")
 
 
 # A paper as the API shows it, and the order every list of papers uses.
@@ -101,7 +115,7 @@ class FetchCycle(Base):
     embedded_papers: Mapped[int]
     pending_embeddings: Mapped[int]  # papers still without embedding at the end of the cycle
     headlines_written: Mapped[int]
-    pending_headlines: Mapped[int]  # matched papers still without headline at the end
+    pending_headlines: Mapped[int]  # papers still waiting for a headline at the end
 
 
 class User(Base):
