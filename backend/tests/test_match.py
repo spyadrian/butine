@@ -3,9 +3,16 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import delete, func, select
 
-from app.models import Drawer, Paper, Source, User
-from app.services.match import matches
+from app.models import Drawer, Match, Paper, Source, User
+from app.services import match
+from app.services.match import (
+    matches,
+    record_drawer_matches,
+    record_paper_matches,
+    rematch,
+)
 
 CREATED = datetime(2026, 10, 20, tzinfo=UTC)
 LATER = datetime(2026, 10, 25, tzinfo=UTC)
@@ -46,27 +53,29 @@ def add_drawer(session, user, embedding=DRAWER_VECTOR, created_at=CREATED):
     )
     session.add(drawer)
     session.flush()
+    record_drawer_matches(session, [drawer.id])  # as the worker does once it embeds it
     return drawer
 
 
 def add_paper(session, source, number, embedding=None, day=25, published=True):
     date = datetime(2026, 10, day, tzinfo=UTC)
-    session.add(
-        Paper(
-            external_id=f"arxiv:2410.{number:05d}",
-            source_id=source.id,
-            version=1,
-            title=f"Paper {number}",
-            authors=["Ada Lovelace"],
-            abstract="Abstract.",
-            categories=["cs.AI"],
-            link=f"https://arxiv.org/abs/2410.{number:05d}",
-            published_at=date if published else None,
-            fetched_at=date,
-            embedding=embedding or vector(0.9),
-        )
+    paper = Paper(
+        external_id=f"arxiv:2410.{number:05d}",
+        source_id=source.id,
+        version=1,
+        title=f"Paper {number}",
+        authors=["Ada Lovelace"],
+        abstract="Abstract.",
+        categories=["cs.AI"],
+        link=f"https://arxiv.org/abs/2410.{number:05d}",
+        published_at=date if published else None,
+        fetched_at=date,
+        embedding=embedding or vector(0.9),
     )
+    session.add(paper)
     session.flush()
+    record_paper_matches(session, [paper.id])  # as the worker does once it embeds it
+    return paper
 
 
 def titles(rows):
@@ -168,3 +177,53 @@ def test_frozen_drawer_has_no_matches(session, user, source):
 
     assert matches(session, user, frozen.id) == []
     assert matches(session, user)[0]["drawer_ids"] == [first.id, second.id]
+
+
+def recorded(session) -> int:
+    return session.scalar(select(func.count()).select_from(Match))
+
+
+def test_a_drawer_gets_the_papers_already_there(session, user, source):
+    add_paper(session, source, 1)
+    drawer = add_drawer(session, user)
+
+    assert matches(session, user, drawer.id)[0]["title"] == "Paper 1"
+
+
+def test_only_papers_above_the_threshold_are_recorded(session, user, source):
+    add_drawer(session, user)
+    add_paper(session, source, 1, vector(0.85))
+    add_paper(session, source, 2, vector(0.5))
+
+    assert recorded(session) == 1
+
+
+def test_deleting_a_drawer_or_a_paper_takes_its_matches(session, user, source):
+    drawer = add_drawer(session, user)
+    paper = add_paper(session, source, 1)
+    add_paper(session, source, 2)
+    assert recorded(session) == 2
+
+    session.execute(delete(Paper).where(Paper.id == paper.id))
+    assert recorded(session) == 1
+    session.execute(delete(Drawer).where(Drawer.id == drawer.id))
+    assert recorded(session) == 0
+
+
+def test_a_raised_threshold_applies_at_once(session, user, source, monkeypatch):
+    drawer = add_drawer(session, user)
+    add_paper(session, source, 1, vector(0.85))
+    add_paper(session, source, 2, vector(0.9))
+
+    monkeypatch.setattr(match, "MATCH_THRESHOLD", 0.88)
+    assert titles(matches(session, user, drawer.id)) == ["Paper 2"]
+
+
+def test_rematch_follows_a_lowered_threshold(session, user, source, monkeypatch):
+    drawer = add_drawer(session, user)
+    add_paper(session, source, 1, vector(0.85))
+    add_paper(session, source, 2, vector(0.8))
+
+    monkeypatch.setattr(match, "MATCH_THRESHOLD", 0.79)
+    assert rematch(session) == 2
+    assert titles(matches(session, user, drawer.id)) == ["Paper 2", "Paper 1"]

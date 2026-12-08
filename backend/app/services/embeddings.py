@@ -4,7 +4,12 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models import Drawer, Paper
-from app.services.match import normalize, paper_text
+from app.services.match import (
+    normalize,
+    paper_text,
+    record_drawer_matches,
+    record_paper_matches,
+)
 
 COMMIT_EVERY = 100  # papers; ~15 s of embedding on CPU
 
@@ -12,13 +17,16 @@ Embed = Callable[[list[str]], Iterable[Sequence[float]]]
 
 
 def _store(session: Session, model: type[Paper | Drawer], rows, embed: Embed) -> None:
-    """Embed (id, text) rows, normalized by Match, then commit."""
+    """Embed (id, text) rows, normalized by Match, record their matches, then commit."""
     if not rows:
         return
     vectors = embed([text for _, text in rows])
     for (row_id, _), vector in zip(rows, vectors, strict=True):
         # UPDATE … WHERE id: a drawer deleted meanwhile by the API is simply skipped.
         session.execute(update(model).where(model.id == row_id).values(embedding=normalize(vector)))
+    # Same commit: a drawer is never ready without its matches.
+    record = record_paper_matches if model is Paper else record_drawer_matches
+    record(session, [row_id for row_id, _ in rows])
     session.commit()
 
 

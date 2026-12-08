@@ -1,9 +1,10 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx2
 from sqlalchemy import select
 
-from app.models import Paper, Source
+from app.models import Drawer, Match, Paper, Source, User
 from app.services.fetcher import FetchCounts, fetch_due_sources
 
 
@@ -190,3 +191,22 @@ def test_newer_version_resets_embedding_and_older_does_not(session):
     fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 3, "A"))}))
     session.refresh(paper)
     assert paper.embedding is None
+
+
+def test_newer_version_forgets_its_matches_until_embedded_again(session):
+    add_source(session, "cs")
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 1, "A"), ("2410.2", 1, "B"))}))
+    first, second = papers(session)
+    user = User(id=uuid.uuid4())
+    session.add(user)
+    session.flush()
+    drawer = Drawer(user_id=user.id, name="d", icon="label", prompt="p")
+    session.add(drawer)
+    session.flush()
+    session.add_all([Match(drawer_id=drawer.id, paper_id=p.id, score=0.9) for p in (first, second)])
+    session.flush()
+
+    make_due(session)
+    fetch_due_sources(session, serve({"cs": arxiv_feed(("2410.1", 2, "A"), ("2410.2", 1, "B"))}))
+
+    assert session.scalars(select(Match.paper_id)).all() == [second.id]

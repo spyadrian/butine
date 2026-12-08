@@ -118,6 +118,20 @@ class Drawer(Base):
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
 
 
+class Match(Base):
+    """A paper kept by a drawer, recorded by the worker when it embeds either of them."""
+
+    __tablename__ = "matches"
+
+    drawer_id: Mapped[int] = mapped_column(
+        ForeignKey("drawers.id", ondelete="CASCADE"), primary_key=True
+    )
+    paper_id: Mapped[int] = mapped_column(
+        ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    score: Mapped[float]  # similarity of the paper with the drawer's prompt
+
+
 class DrawerStatus(StrEnum):
     """Frozen past the plan's limit, else pending until the worker embeds the prompt, else ready."""
 
