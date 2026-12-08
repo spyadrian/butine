@@ -6,7 +6,7 @@ import anthropic
 import httpx2
 import pytest
 
-from app.services.llm import ClaudeLLM, KeyFigure, TopPickReading
+from app.services.llm import FULL_TEXT_MAX_LENGTH, ClaudeLLM, KeyFigure, TopPickReading
 
 
 class FakeAnthropic:
@@ -118,6 +118,19 @@ def test_a_top_pick_without_a_telling_number_has_no_key_figures():
     result = api.llm().read_top_pick("T", "A", "Text.")
 
     assert result == TopPickReading(key_figures=[], affiliation=None, has_code=False)
+
+
+def test_a_long_full_text_is_cut_before_it_is_sent():
+    api = FakeAnthropic(message(reading()))
+    start, end = "Our method reaches 93.4%. ", "Appendix Z ends here."
+    text = start + "x" * FULL_TEXT_MAX_LENGTH + end
+
+    api.llm().read_top_pick("T", "A", text)
+
+    sent = api.requests[0]["messages"][0]["content"]
+    assert start in sent
+    assert end not in sent
+    assert len(sent) < FULL_TEXT_MAX_LENGTH + 100
 
 
 def test_reads_the_abstract_alone_when_given_no_full_text():

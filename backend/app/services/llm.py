@@ -37,6 +37,10 @@ KEY_FIGURES_MAX = 2
 KEY_FIGURE_VALUE_MAX_LENGTH = 16  # "93.4%", "3.2x", "10^-17"
 KEY_FIGURE_LABEL_MAX_LENGTH = 40
 AFFILIATION_MAX_LENGTH = 200
+# Characters of a top pick's text sent to the model, the rest dropped: about 75k tokens, so
+# the longest page stays far inside Claude Haiku 5.5's 1M-token context (and its base price
+# tier, up to 100k), and cannot fail every pass. The key figures and the affiliation come early.
+FULL_TEXT_MAX_LENGTH = 300_000
 CODE_ANSWERS = {"yes": True, "no": False, "unknown": None}
 
 TOP_PICK_INSTRUCTIONS = f"""\
@@ -136,6 +140,11 @@ def _top_pick_reading(output: dict) -> TopPickReading | None:
     )
 
 
+def _paper(title: str, abstract: str) -> str:
+    """The paper as both operations show it to the model."""
+    return f"Title: {title}\n\nAbstract: {abstract}"
+
+
 class ClaudeLLM:
     """The LLM on the Anthropic API, with a client built from the key in the environment."""
 
@@ -161,9 +170,7 @@ class ClaudeLLM:
         return output if isinstance(output, dict) else None
 
     def write_headline(self, title: str, abstract: str) -> str | None:
-        output = self._structured(
-            HEADLINE_INSTRUCTIONS, f"Title: {title}\n\nAbstract: {abstract}", HEADLINE_SCHEMA
-        )
+        output = self._structured(HEADLINE_INSTRUCTIONS, _paper(title, abstract), HEADLINE_SCHEMA)
         headline = (output or {}).get("headline")
         if not isinstance(headline, str):
             return None
@@ -175,8 +182,8 @@ class ClaudeLLM:
     def read_top_pick(
         self, title: str, abstract: str, full_text: str | None
     ) -> TopPickReading | None:
-        content = f"Title: {title}\n\nAbstract: {abstract}"
+        content = _paper(title, abstract)
         if full_text is not None:
-            content += f"\n\nFull text:\n{full_text}"
+            content += f"\n\nFull text:\n{full_text[:FULL_TEXT_MAX_LENGTH]}"
         output = self._structured(TOP_PICK_INSTRUCTIONS, content, TOP_PICK_SCHEMA)
         return _top_pick_reading(output) if output is not None else None
