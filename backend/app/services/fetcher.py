@@ -38,11 +38,22 @@ def insert_papers(session: Session, source: Source, entries: list[PaperEntry]) -
         return 0
     columns = Paper.__table__.columns.keys()
     rows = [
-        {k: v for k, v in asdict(e).items() if k in columns} | {"source_id": source.id}
+        {k: v for k, v in asdict(e).items() if k in columns}
+        | {
+            "source_id": source.id,
+            "primary_category": e.primary_category or "",
+            "affiliation": _first_affiliation(e),
+        }
         for e in unique.values()
     ]
     stmt = insert(Paper).values(rows).on_conflict_do_nothing().returning(Paper.id)
     return len(session.execute(stmt).all())
+
+
+def _first_affiliation(entry: PaperEntry) -> str | None:
+    """The first author's affiliations, joined, or None when arXiv gives none."""
+    first = (entry.affiliations or [[]])[0]
+    return "; ".join(first) or None
 
 
 def _minute(moment: datetime) -> str:

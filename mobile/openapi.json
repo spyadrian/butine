@@ -587,6 +587,21 @@
             "type": "array",
             "title": "Categories"
           },
+          "primary_category": {
+            "type": "string",
+            "title": "Primary Category"
+          },
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
           "link": {
             "type": "string",
             "title": "Link"
@@ -631,6 +646,8 @@
           "authors",
           "abstract",
           "categories",
+          "primary_category",
+          "affiliation",
           "link",
           "published_at",
           "fetched_at",
@@ -681,6 +698,21 @@
             "type": "array",
             "title": "Categories"
           },
+          "primary_category": {
+            "type": "string",
+            "title": "Primary Category"
+          },
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
           "link": {
             "type": "string",
             "title": "Link"
@@ -714,6 +746,8 @@
           "authors",
           "abstract",
           "categories",
+          "primary_category",
+          "affiliation",
           "link",
           "published_at",
           "fetched_at",

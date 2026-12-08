@@ -25,9 +25,13 @@ class FakeArxiv:
         self.requests: list[httpx2.Request] = []
         self.failing_pages: set[tuple[str, int]] = set()  # (query, start) answered 500
         self.down: set[str] = set()  # queries whose connection fails
+        self.extras: dict[str, str] = {}  # raw XML added to a paper's entry, by id
 
-    def add(self, query: str, id_: str, published: datetime, title: str = "T") -> None:
+    def add(
+        self, query: str, id_: str, published: datetime, title: str = "T", extra: str = ""
+    ) -> None:
         self.papers.setdefault(query, []).append((id_, published, title))
+        self.extras[id_] = extra
 
     def client(self) -> httpx2.Client:
         return httpx2.Client(transport=httpx2.MockTransport(self.handle))
@@ -50,7 +54,8 @@ class FakeArxiv:
             key=lambda p: p[1],
             reverse=True,
         )
-        return httpx2.Response(200, content=atom(hits[start : start + size], len(hits)))
+        page = hits[start : start + size]
+        return httpx2.Response(200, content=atom(page, len(hits), self.extras))
 
 
 def arxiv_with(*ids: str) -> FakeArxiv:
@@ -61,15 +66,18 @@ def arxiv_with(*ids: str) -> FakeArxiv:
     return arxiv
 
 
-def atom(papers: list[tuple[str, datetime, str]], total: int) -> bytes:
+def atom(
+    papers: list[tuple[str, datetime, str]], total: int, extras: dict[str, str] | None = None
+) -> bytes:
     entries = "".join(
         f"<entry><id>http://arxiv.org/abs/{id_}v1</id><title>{escape(title)}</title>"
         f"<summary>Abstract.</summary><published>{published.isoformat()}</published>"
-        "<author><name>A. Author</name></author></entry>"
+        f"{(extras or {}).get(id_) or '<author><name>A. Author</name></author>'}</entry>"
         for id_, published, title in papers
     )
     return (
         '<feed xmlns="http://www.w3.org/2005/Atom" '
+        'xmlns:arxiv="http://arxiv.org/schemas/atom" '
         'xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">'
         f"<opensearch:totalResults>{total}</opensearch:totalResults>{entries}</feed>"
     ).encode()
@@ -203,6 +211,39 @@ def test_paper_in_two_archives_is_stored_once(session):
 
     (paper,) = session.scalars(select(Paper))
     assert paper.source_id == cs.id
+
+
+def test_a_paper_keeps_its_primary_category_comment_and_first_author_affiliation(session):
+    add_source(session, "cs")
+    arxiv = FakeArxiv()
+    arxiv.add(
+        "cs",
+        "2612.1",
+        ago(hours=1),
+        extra='<arxiv:primary_category term="cs.AR"/>'
+        "<arxiv:comment>12 pages, 4 figures</arxiv:comment>"
+        "<author><name>A</name><arxiv:affiliation>INFN</arxiv:affiliation>"
+        "<arxiv:affiliation>CERN</arxiv:affiliation></author>"
+        "<author><name>B</name><arxiv:affiliation>MIT</arxiv:affiliation></author>",
+    )
+    arxiv.add(
+        "cs",
+        "2612.2",
+        ago(hours=2),
+        extra='<arxiv:primary_category term="stat.ML"/>'
+        "<author><name>A</name></author>"
+        "<author><name>B</name><arxiv:affiliation>MIT</arxiv:affiliation></author>",
+    )
+
+    fetch_due_sources(session, arxiv.client())
+
+    first, second = session.scalars(select(Paper).order_by(Paper.external_id))
+    assert (first.primary_category, first.comment, first.affiliation) == (
+        "cs.AR",
+        "12 pages, 4 figures",
+        "INFN; CERN",
+    )
+    assert (second.primary_category, second.comment, second.affiliation) == ("stat.ML", None, None)
 
 
 def test_a_known_paper_is_left_as_it_is(session):

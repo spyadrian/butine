@@ -20,6 +20,8 @@ FeedPaperOut paper(int i) => FeedPaperOut(
   authors: const ['Ada Lovelace', 'Alan Turing'],
   abstract2: 'Abstract',
   categories: const ['cs.LG'],
+  primaryCategory: 'cs.LG',
+  affiliation: FeedPaperOutAffiliation.fromJson(null),
   link: 'https://arxiv.org/abs/p$i',
   publishedAt: FeedPaperOutPublishedAt.fromJson('2026-11-10T00:00:00Z'),
   fetchedAt: DateTime.utc(2026, 11, 10, 6),

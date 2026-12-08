@@ -21,7 +21,9 @@ void main() {
               'title': 'Solid-state batteries',
               'authors': ['Øystein Kvalvåg'],
               'abstract': 'We study…',
-              'categories': ['cond-mat'],
+              'categories': ['cond-mat.str-el', 'hep-th'],
+              'primary_category': 'cond-mat.str-el',
+              'affiliation': 'INFN',
               'link': 'https://arxiv.org/abs/2511.00001',
               'published_at': null,
               'fetched_at': '2026-11-10T08:00:00Z',
@@ -48,6 +50,8 @@ void main() {
     final paper = feed.single;
     expect(paper.title, 'Solid-state batteries');
     expect(paper.authors, ['Øystein Kvalvåg']);
+    expect(paper.primaryCategory, 'cond-mat.str-el');
+    expect(paper.affiliation.asString, 'INFN');
     expect(paper.publishedAt.hasNull, isTrue);
     expect(paper.fetchedAt, DateTime.utc(2026, 11, 10, 8));
     expect(paper.drawerIds, [3]);

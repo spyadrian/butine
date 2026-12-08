@@ -44,6 +44,8 @@ void main() {
                 'authors': ['Ada Lovelace'],
                 'abstract': 'Abstract',
                 'categories': ['cs.LG'],
+                'primary_category': 'cs.LG',
+                'affiliation': null,
                 'link': 'https://arxiv.org/abs/p0',
                 'published_at': null,
                 'fetched_at': '2026-11-10T06:00:00Z',
