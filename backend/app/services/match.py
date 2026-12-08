@@ -76,7 +76,7 @@ def matches(
     drawer_id: int | None = None,
     limit=50,
     offset=0,
-    now: datetime | None = None,
+    as_of: datetime | None = None,
 ):
     """The Feed: the matches of the user's active drawers (All), or of one drawer.
 
@@ -84,13 +84,14 @@ def matches(
     ([] until read in full) and `has_code` (None until read, or unknown), `score` (the best
     among the drawers), `drawer_ids`, `top_pick`: whether that best score reaches
     TOP_PICK_THRESHOLD, so in All a top pick of any active drawer, and in one drawer a top
-    pick of that drawer; and `lead`: a top pick submitted less than LEAD_HOURS before `now`.
+    pick of that drawer; and `lead`: a top pick submitted less than LEAD_HOURS before `as_of`
+    (now when None).
     The lead papers come first, then all the others, each part newest first. Pass the same
-    `now` for every page of one read: a paper leaving the lead between two pages would
+    `as_of` for every page of one read: a paper leaving the lead between two pages would
     otherwise be skipped.
     None when `drawer_id` is not one of the user's drawers; [] when it is frozen.
     """
-    now = now or datetime.now(UTC)
+    as_of = as_of or datetime.now(UTC)
     drawers = Drawer.user_id == user.id
     if drawer_id is not None:
         drawers &= Drawer.id == drawer_id
@@ -101,7 +102,7 @@ def matches(
     since = Drawer.created_at - timedelta(days=BACKFILL_DAYS)
     # Read here, not recorded: a changed threshold applies at once.
     top_pick = func.max(Match.score) >= TOP_PICK_THRESHOLD
-    lead = top_pick & (published > now - timedelta(hours=LEAD_HOURS))
+    lead = top_pick & (published > as_of - timedelta(hours=LEAD_HOURS))
     query = (
         select(
             *PAPER_COLUMNS,

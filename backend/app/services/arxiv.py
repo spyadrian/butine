@@ -106,7 +106,7 @@ def parse_atom(content: bytes) -> Page:
     return Page(entries=[e for e in entries if e is not None], total=int(total or 0))
 
 
-class _TextOf(HTMLParser):
+class _LatexmlVisibleText(HTMLParser):
     """The visible text of a LaTeXML page: no head, scripts, styles or TeX annotations."""
 
     SKIPPED = {"head", "script", "style", "annotation", "annotation-xml"}
@@ -143,7 +143,7 @@ def read_full_text(client: httpx2.Client, external_id: str) -> str | None:
         return None
     if response.status_code != 200:
         raise ArxivError(f"HTML version of {arxiv_id}: HTTP {response.status_code}")
-    parser = _TextOf()
+    parser = _LatexmlVisibleText()
     parser.feed(response.text)
     parser.close()
     return " ".join(" ".join(parser.chunks).split())

@@ -302,9 +302,9 @@ def test_todays_top_picks_lead_the_feed_newest_first(session, user, source):
         ("Paper 4", False),
         ("Paper 5", False),
     ]
-    assert leads(matches(session, user, drawer.id, now=NOW)) == expected
-    assert leads(matches(session, user, now=NOW)) == expected
-    assert matches(session, user, now=NOW)[3]["top_pick"] is True
+    assert leads(matches(session, user, drawer.id, as_of=NOW)) == expected
+    assert leads(matches(session, user, as_of=NOW)) == expected
+    assert matches(session, user, as_of=NOW)[3]["top_pick"] is True
 
 
 def test_a_top_pick_of_exactly_24_hours_no_longer_leads(session, user, source):
@@ -312,7 +312,7 @@ def test_a_top_pick_of_exactly_24_hours_no_longer_leads(session, user, source):
     add_paper_at(session, source, 1, 0.9, NOW - timedelta(hours=24))
     add_paper_at(session, source, 2, 0.84, NOW - timedelta(hours=2))
 
-    assert leads(matches(session, user, drawer.id, now=NOW)) == [
+    assert leads(matches(session, user, drawer.id, as_of=NOW)) == [
         ("Paper 2", False),
         ("Paper 1", False),
     ]
@@ -324,10 +324,10 @@ def test_pages_of_one_read_neither_repeat_nor_skip_as_a_top_pick_ages(session, u
     for number in range(2, 6):
         add_paper_at(session, source, number, 0.84, NOW - timedelta(hours=number))
 
-    first = matches(session, user, drawer.id, limit=2, now=NOW)
-    # Two hours later the top pick has left the lead, but the read keeps its `now`.
-    rest = matches(session, user, drawer.id, limit=10, offset=2, now=NOW)
+    first = matches(session, user, drawer.id, limit=2, as_of=NOW)
+    # Two hours later the top pick has left the lead, but the read keeps its `as_of`.
+    rest = matches(session, user, drawer.id, limit=10, offset=2, as_of=NOW)
 
     assert titles(first + rest) == ["Paper 1", "Paper 2", "Paper 3", "Paper 4", "Paper 5"]
-    later = matches(session, user, drawer.id, now=NOW + timedelta(hours=2))
+    later = matches(session, user, drawer.id, as_of=NOW + timedelta(hours=2))
     assert titles(later) == ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 1"]
