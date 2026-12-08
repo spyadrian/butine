@@ -3,7 +3,7 @@
 Résultat de l'entretien de marque du 2026-11-04. Idée : [IDEE.md](IDEE.md), décisions : [docs/adr/](adr/).
 Chaque choix a sa raison ; si la raison ne tient plus, le choix peut changer.
 
-Ce document fixe l'intention et, depuis le 2026-11-04, les valeurs finales du logo, des couleurs (y compris l'erreur) et de la police du logotype ; depuis le 2026-11-07, la serif des papiers (Literata).
+Ce document fixe l'intention et, depuis le 2026-11-04, les valeurs finales du logo, des couleurs (y compris l'erreur) et de la police du logotype ; depuis le 2026-11-07, la serif des papiers (Literata) ; depuis le 2026-12-08, le fond gris de l'app et le miel en accent (maquette `design/mockups/feed.html`, [ADR 0014](adr/0014-fond-gris-et-accent-miel.md)).
 
 Fichiers du logo, guide d'usage et scripts de génération : dossier [`design/logo/`](../design/logo/) (`GUIDE.md` pour le détail). Brief et recherche : [`design/logo/BRIEF.md`](../design/logo/BRIEF.md).
 
@@ -37,11 +37,15 @@ L'abeille qui butine va de fleur en fleur et ne ramène que le meilleur : c'est 
 
 | Rôle | Intention | Clair | Sombre | Où |
 |---|---|---|---|---|
-| Fond | Blanc cassé chaud / anthracite chaud | Blanc cassé `#FAF6EE` | Nuit `#1C1815` | Partout |
+| Fond de l'app | Gris clair sobre / anthracite chaud | Gris `#F4F4F2` | Nuit `#1C1815` | Écrans de l'app |
+| Fond de marque | Blanc cassé chaud | Blanc cassé `#FAF6EE` | — | Logo, écran de démarrage, stores ; texte sur sombre |
+| Cartes | Posées sur le fond, sans bordure | Blanc `#FFFFFF` | `#27221E` | Cartes de papiers, barre d'onglets |
+| Séparateurs | Bordure discrète | `#E4E3DF` | `#3A332D` | Pills inactives, barre d'onglets |
 | Texte | Anthracite chaud / blanc cassé | Anthracite `#2B2520` | Blanc cassé `#FAF6EE` | Partout |
 | Neutres secondaires | Gris chauds pour les métadonnées, séparateurs, éléments inactifs | `#766C62` | `#A39A90` | Auteurs, source, dates |
-| **Signature : jaune miel** | Un jaune qui tire vers le miel, pas un jaune citron | Miel `#F2A93B` (en aplat, avec texte anthracite) | Miel `#F2A93B` | Icône de l'app, écran de démarrage, stores ; dans l'app : le bouton principal et le signal « nouveau papier » |
-| Miel profond | Le miel quand il doit tenir sur fond clair | `#B9781A` | — | Grain du logo sur clair ; éléments graphiques seulement, jamais du texte |
+| **Signature : jaune miel** | Un jaune qui tire vers le miel, pas un jaune citron | Miel `#F2A93B` (en aplat, avec texte anthracite) | Miel `#F2A93B` | Icône de l'app, écran de démarrage, stores ; dans l'app : le bouton principal, et en sombre l'accent (voir la ligne suivante) |
+| Accent miel | Le miel quand il doit tenir sur fond clair | Miel profond `#B9781A` | Miel `#F2A93B` | Grain du logo sur clair ; dans l'app : titres de section, chiffres clés, icône de l'onglet actif (son libellé reste en couleur de texte), signal « nouveau » ; en clair, gros texte ou éléments graphiques seulement |
+| Étiquette de tiroir | Pastille miel pâle sur une carte de papier | Texte `#6E4608` sur `#FDF0D5` | Miel `#F2A93B` sur `#3A2D1A` | Tiroir qui a gardé le papier |
 | Erreur : grenat | Rouge rosé sourd, distinct du miel, jamais vif | `#A23B4E` (fond `#F7E7E6`) | `#E97F86` (fond `#3A2326`) | Messages d'erreur, champs invalides ; toujours avec une icône et un texte, jamais la couleur seule |
 
 Contrastes vérifiés (WCAG) :
@@ -54,15 +58,22 @@ Contrastes vérifiés (WCAG) :
 - miel profond sur blanc cassé : 3,4:1 (éléments graphiques uniquement) ;
 - grenat `#A23B4E` sur blanc cassé : 6,0:1, et sur son fond `#F7E7E6` : 5,4:1 ;
 - grenat sombre `#E97F86` sur nuit : 6,6:1, et sur son fond `#3A2326` : 5,4:1 ;
-- miel sur blanc cassé : 1,9:1, **interdit** pour le texte, les icônes et le logo.
+- miel sur blanc cassé : 1,9:1, **interdit** pour le texte, les icônes et le logo ;
+- anthracite sur gris `#F4F4F2` : 13,7:1, et sur blanc : 15,1:1 ;
+- gris `#766C62` sur gris `#F4F4F2` : 4,7:1 ;
+- miel profond sur gris `#F4F4F2` : 3,3:1, et sur blanc : 3,6:1 (gros texte et éléments graphiques uniquement) ;
+- miel sur la carte sombre `#27221E` : 7,9:1 ;
+- étiquette de tiroir : `#6E4608` sur `#FDF0D5` : 7,3:1 ; miel sur `#3A2D1A` : 6,7:1 ;
+- miel sur gris `#F4F4F2` : 1,8:1, **interdit** comme sur le blanc cassé.
 
 Équivalents RGB et CMJN : voir `design/logo/GUIDE.md`. Aperçu de la palette en situation : `design/logo/presentation/lockups-couleurs.png`.
 
 Pourquoi un grenat pour l'erreur : sa teinte (rouge rosé, vers 350°) est loin de celle du miel (orangé, vers 36°), donc on ne confond pas l'erreur avec la signature. Il est assez sourd pour ne pas devenir une alerte criarde. En vision deutéranope (simulée), le miel reste jaune et le grenat devient un brun-gris plus foncé : les deux restent distincts par leur luminosité.
 
 Règles :
-- **Le jaune est rare dans l'app.** Il domine les moments de marque, mais dans l'interface il ne marque que ce qui compte. Raison : utilisé partout, il casse le calme et devient « panneau de chantier » ; utilisé rarement, il devient le signal « il y a quelque chose pour toi », qui porte la curiosité.
-- **Jamais de jaune pour du texte ou de petites icônes sur fond clair.** Raison : contraste insuffisant. Sur un fond jaune, le texte est anthracite.
+- **Le jaune est rare dans l'app.** Il domine les moments de marque, mais dans l'interface il ne marque que ce qui compte : le titre de section, un chiffre clé, l'icône de l'onglet actif, l'étiquette du tiroir. Raison : utilisé partout, il casse le calme et devient « panneau de chantier » ; utilisé rarement, il devient le signal « il y a quelque chose pour toi », qui porte la curiosité.
+- **Sur fond clair, jamais le miel pur pour du texte ou des icônes** ; l'accent y passe au miel profond, et seulement en gros texte (24 px, ou 18,7 px en gras) ou en élément graphique ; un petit libellé à côté d'une icône miel reste en couleur de texte. Raison : le miel pur est à 1,8:1, le miel profond à 3,3:1, suffisant pour du gros texte seulement. Sur un fond jaune, le texte est anthracite.
+- **Le jaune remplace le rouge des modèles dont on s'inspire.** Raison : il n'y a pas de rouge vif dans Butine (voir plus bas), et le miel est la couleur qui attire l'œil.
 - **Le jaune ne sert pas aux avertissements**, et les erreurs ont leur propre couleur, distincte. Raison : en interface, le jaune veut souvent dire « attention » ; on évite toute confusion avec la signature.
 - **Pas de rouge vif pour attirer l'attention** (pastilles, compteurs). Raison : contredit le soulagement.
 - Pas de dégradés, pas d'effets de verre dépoli.
@@ -113,6 +124,6 @@ Règles :
 ## Prochaines étapes
 1. ~~Logo, couleurs de marque, police du logotype~~ : faits le 2026-11-04 (voir plus haut).
 2. ~~Serif des papiers~~ : Literata, choisie le 2026-11-07 (voir « Typographie »).
-3. **Spec du design system** : tokens (à partir de `design/logo/palette.json`) puis `ThemeData`, le pont vers les écrans de M3.
+3. **Spec du design system** : tokens (à partir de `design/palette.json`) puis `ThemeData`, le pont vers les écrans de M3.
 4. **Moodboard** : inspirations Mobbin pour les écrans, confrontées à ce brief.
 5. **Recherche d'antériorité** de la marque avant la publication sur les stores.

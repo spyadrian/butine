@@ -1,9 +1,9 @@
 """Butine — lockups horizontal, empilé et logotype seul, dans toutes les couleurs.
-Lit palette.json et wordmark-glyphs.json (voir build_wordmark.py). Usage : python3 build_lockups.py"""
+Lit ../palette.json et wordmark-glyphs.json (voir build_wordmark.py). Usage : python3 build_lockups.py"""
 import json, os
 from build_symbol import symbol_path
 HERE = os.path.dirname(os.path.abspath(__file__))
-P = json.load(open(os.path.join(HERE, "palette.json")))
+P = json.load(open(os.path.join(HERE, "..", "palette.json")))
 W = json.load(open(os.path.join(HERE, "wordmark-glyphs.json")))
 f = lambda v: f"{v:.2f}".rstrip("0").rstrip(".")
 STD, REV = symbol_path(cy=130), symbol_path(cy=130, t=24.5, rd=16.5)

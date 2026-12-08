@@ -1,0 +1,153 @@
+/* Shared by every mockup in this folder. Values from design/palette.json, rules in docs/BRAND.md */
+.phone{
+  --bg:#F4F4F2; --card:#FFFFFF; --inset:#F4F4F2; --line:#E4E3DF;
+  --text:#2B2520; --meta:#766C62;
+  --accent:#2B2520; --on-accent:#FAF6EE;
+  --honey:#B9781A;                     /* deep honey: large text and graphics only */
+  --tag-bg:#FDF0D5; --tag-fg:#6E4608;
+  --button:#F2A93B; --on-button:#2B2520; /* main button: honey with anthracite text */
+  --error:#A23B4E; --error-tint:#F7E7E6;
+}
+.phone.dark{
+  --bg:#1C1815; --card:#27221E; --inset:#1C1815; --line:#3A332D;
+  --text:#FAF6EE; --meta:#A39A90;
+  --accent:#FAF6EE; --on-accent:#1C1815;
+  --honey:#F2A93B;
+  --tag-bg:#3A2D1A; --tag-fg:#F2A93B;
+  --error:#E97F86; --error-tint:#3A2326;
+}
+body{margin:0;padding:24px;background:#ddd;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:20px}
+.toggle{font:500 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1px solid #bbb;background:#fff;cursor:pointer}
+.gallery{display:flex;flex-wrap:wrap;justify-content:center;gap:32px}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figcaption{font:600 15px Inter,system-ui,sans-serif;color:#444}
+.phone{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;transition:background .2s,color .2s}
+.phone a{color:inherit;text-decoration:none}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;-webkit-font-feature-settings:'liga';font-feature-settings:'liga';user-select:none}
+
+/* Layout */
+.scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:56px 20px 132px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.scroll::-webkit-scrollbar{display:none}
+.topbar{display:flex;justify-content:space-between;align-items:center;height:40px}
+.topbar .actions{display:flex;gap:10px}
+.round{width:40px;height:40px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--text);border:0;cursor:pointer}
+.round .ms{font-size:20px}
+h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-0.8px;line-height:1.1}
+.lead{margin:0;font-size:17px;line-height:1.45;color:var(--meta)}
+.label{margin:8px 4px -8px;font-size:13px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;color:var(--meta)}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:12px 20px 34px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+
+/* Cards and grouped rows */
+.card{display:flex;flex-direction:column;gap:5px;background:var(--card);border-radius:16px;padding:14px 18px}
+.group{background:var(--card);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:16px}
+.row + .row{border-top:1px solid var(--line)}
+.row .grow{flex:1}
+.row .value{color:var(--meta);font-size:15px}
+.kicker{margin:0;font-size:12px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:var(--meta)}
+.title{margin:0;font-family:Literata,Georgia,serif;font-weight:600;font-size:17px;line-height:1.3}
+.meta{font-size:13px;color:var(--meta)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--tag-fg);background:var(--tag-bg);padding:3px 8px;border-radius:6px}
+.tag .ms{font-size:14px}
+.tile{width:40px;height:40px;border-radius:12px;background:var(--tag-bg);color:var(--tag-fg);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tile .ms{font-size:22px}
+
+/* Controls */
+.btn{height:52px;border-radius:16px;border:0;font:600 16px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.btn .ms{font-size:20px}
+.btn.primary{background:var(--button);color:var(--on-button)}
+.btn.primary:disabled{opacity:.45}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer;background:var(--card);color:var(--text);border:1px solid var(--line)}
+.field{background:var(--card);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.field input,.field textarea{border:0;outline:0;background:transparent;color:var(--text);font:400 17px/1.4 Inter,system-ui,sans-serif;padding:0;resize:none}
+.field textarea::placeholder,.field input::placeholder{color:var(--meta)}
+.counter{align-self:flex-end;font-size:12px;color:var(--meta)}
+.icons{background:var(--card);border-radius:16px;padding:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.icons button{aspect-ratio:1;border-radius:50%;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.icons button.on{background:var(--accent);color:var(--on-accent)}
+.segmented{background:var(--card);border-radius:14px;padding:4px;display:flex;gap:4px}
+.segmented button{flex:1;height:36px;border-radius:10px;border:0;background:transparent;color:var(--text);font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+.segmented button.on{background:var(--accent);color:var(--on-accent)}
+.phone .danger{color:var(--error);font-weight:500}
+
+/* Onboarding */
+.lockup{height:128px;align-self:center;margin:40px 0 24px}
+.lockup.dark-only{display:none}
+.phone.dark .lockup.light-only{display:none}
+.phone.dark .lockup.dark-only{display:block}
+
+/* Article */
+.headline{margin:0;font-family:Literata,Georgia,serif;font-weight:600;font-size:28px;line-height:1.22;letter-spacing:-0.3px}
+.subtitle{margin:0;font-family:Literata,Georgia,serif;font-size:15px;line-height:1.4;color:var(--meta)}
+.stats{display:flex;gap:10px}
+.stat{flex:1;background:var(--card);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:22px;font-weight:800}
+.stat b.hl{color:var(--honey)}
+.stat span{font-size:12px;color:var(--meta)}
+.abstract{margin:0;font-family:Literata,Georgia,serif;font-size:17px;line-height:1.6}
+
+/* Drawer */
+.drawer-head{display:flex;align-items:center;gap:14px}
+.drawer-head .tile{width:56px;height:56px;border-radius:16px}
+.drawer-head .tile .ms{font-size:30px}
+.status{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--meta)}
+.status .ms{font-size:18px}
+.prompt{margin:0;font-size:17px;line-height:1.45}
+
+/* ---- States ---- */
+.phone{--on-error:#FAF6EE;--logo-grain:#2B2520}
+.phone.dark{--on-error:#1C1815;--logo-grain:#F2A93B}
+.spinner{width:20px;height:20px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;box-sizing:border-box}
+.spinner.big{width:32px;height:32px;border-width:3px;color:var(--meta)}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Errors: grenat on its tint, always with an icon and a text (BRAND.md) */
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--error-tint);color:var(--error);font-size:15px;line-height:1.4}
+.banner .ms{font-size:20px}
+.banner.info{background:var(--card);color:var(--text)}
+.banner.info .ms{color:var(--meta)}
+.btn.secondary{background:var(--card);color:var(--text)}
+.btn.destructive{background:var(--error);color:var(--on-error)}
+.btn-row{display:flex;gap:10px}.btn-row .btn{flex:1}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0 24px}
+.empty .tile{width:56px;height:56px;border-radius:16px}
+.empty .tile .ms{font-size:28px}
+.empty.neutral .tile{background:var(--card);color:var(--meta)}
+.empty b{font-size:17px;font-weight:600}
+.dimmed{opacity:.5;pointer-events:none}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;background:var(--bg);border-radius:28px;padding:24px 20px 26px;display:flex;flex-direction:column;gap:12px}
+.sheet h3{margin:0;font-size:20px;font-weight:700}
+/* Feed */
+.date{margin:0;font-size:15px;font-weight:600;color:var(--meta)}
+.avatar{width:55px;height:55px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600}
+.feed-pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.feed-pills::-webkit-scrollbar{display:none}
+.feed-pills .pill{flex-shrink:0}
+.feed-pills .pill .ms{font-size:18px}
+.feed-pills .pill.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+h2.honey{margin:4px 0 0;font-size:26px;font-weight:800;letter-spacing:-0.5px;color:var(--honey)}
+.foot-note{text-align:center;font-size:14px;color:var(--meta);padding:8px 0}
+nav{position:absolute;left:16px;right:16px;bottom:24px;height:64px;border-radius:32px;background:var(--card);border:1px solid var(--line);display:flex;justify-content:space-around;align-items:center}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--meta)}
+nav a .ms{font-size:22px}
+.logo-tab .alveole{fill:var(--text)}
+.logo-tab .grain{fill:var(--logo-grain)}
+
+/* Feed: the big card of "Top picks" */
+.card.big{gap:8px;padding:18px 18px 14px}
+.big .title{font-size:22px;line-height:1.25;letter-spacing:-0.2px}
+.card .stats{margin:4px 0}
+.card .stat{background:var(--inset);border-radius:10px}
+.card .subtitle{font-size:13px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+
+/* Page around the phones */
+.page-head{align-self:stretch;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.page-head a{font:500 14px Inter,system-ui,sans-serif;color:#444;text-decoration:none}
+h2.section{margin:8px 0 0;font:700 22px Inter,system-ui,sans-serif;color:#2B2520;align-self:flex-start}
+
+/* Content taller than the screen scrolls instead of squashing its rows. */
+.scroll > :not(.empty){flex-shrink:0}
+/* The avatar is a link: keep its own color. */
+.phone .avatar{color:var(--on-accent)}

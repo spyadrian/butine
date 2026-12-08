@@ -9,5 +9,13 @@
   "error": "#A23B4E",
   "error_dark": "#E97F86",
   "error_tint": "#F7E7E6",
-  "error_tint_dark": "#3A2326"
+  "error_tint_dark": "#3A2326",
+  "app_background": "#F4F4F2",
+  "card": "#FFFFFF",
+  "card_dark": "#27221E",
+  "line": "#E4E3DF",
+  "line_dark": "#3A332D",
+  "honey_tint": "#FDF0D5",
+  "honey_text": "#6E4608",
+  "honey_tint_dark": "#3A2D1A"
 }

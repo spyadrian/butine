@@ -18,6 +18,14 @@ void main() {
       contrast(ButineColors.honey, ButineColors.offwhite),
       closeTo(1.9, 0.05),
     );
+    expect(
+      contrast(ButineColors.anthracite, ButineColors.appBackground),
+      closeTo(13.7, 0.05),
+    );
+    expect(
+      contrast(ButineColors.honeyDeep, ButineColors.appBackground),
+      closeTo(3.3, 0.05),
+    );
   });
 
   for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
@@ -28,6 +36,9 @@ void main() {
         'metadata on background': (s.onSurfaceVariant, s.surface),
         'text on primary': (s.onPrimary, s.primary),
         'text on honey': (s.onPrimaryContainer, s.primaryContainer),
+        'text on card': (s.onSurface, s.surfaceContainerLow),
+        'metadata on card': (s.onSurfaceVariant, s.surfaceContainerLow),
+        'drawer tag on its tint': (s.onTertiaryContainer, s.tertiaryContainer),
         'error on background': (s.error, s.surface),
         'text on error': (s.onError, s.error),
         'error on its tint': (s.onErrorContainer, s.errorContainer),
@@ -47,8 +58,12 @@ void main() {
         expect(s.onPrimaryContainer, ButineColors.anthracite);
       });
 
-      test('the New signal passes AA for UI elements (3:1)', () {
-        expect(contrast(newSignalColor(s), s.surface), greaterThanOrEqualTo(3));
+      test('the honey highlight passes AA for large text (3:1)', () {
+        expect(contrast(s.tertiary, s.surface), greaterThanOrEqualTo(3));
+        expect(
+          contrast(s.tertiary, s.surfaceContainerLow),
+          greaterThanOrEqualTo(3),
+        );
       });
 
       test('uses Inter for the interface', () {
@@ -58,7 +73,9 @@ void main() {
     });
   }
 
-  test('New is deep honey on light, honey on dark', () {
+  test('highlight and New are deep honey on light, honey on dark', () {
+    expect(lightTheme.colorScheme.tertiary, ButineColors.honeyDeep);
+    expect(darkTheme.colorScheme.tertiary, ButineColors.honey);
     expect(newSignalColor(lightTheme.colorScheme), ButineColors.honeyDeep);
     expect(newSignalColor(darkTheme.colorScheme), ButineColors.honey);
   });
@@ -67,6 +84,7 @@ void main() {
     final s = lightTheme.colorScheme;
     expect([
       s.primary,
+      s.tertiary,
       s.onSurface,
       s.onSurfaceVariant,
       s.error,

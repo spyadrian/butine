@@ -1,7 +1,7 @@
 """Butine — planche « Lockups & couleurs » (SVG + PNG). Usage : python3 build_sheet.py"""
 import json, os, re, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
-P = json.load(open(os.path.join(HERE, "palette.json")))
+P = json.load(open(os.path.join(HERE, "..", "palette.json")))
 FONT = "Adwaita Sans, Inter, sans-serif"
 
 def art(fn, x, y, w=None, h=None):

@@ -28,7 +28,7 @@ Autour du logo, garde une marge libre d'**au moins un diamètre de grain** de ch
 | **Miel** | Signature : icône, démarrage, bouton principal, signal « nouveau » | `#F2A93B` | 242 169 59 | 0 30 76 5 |
 | Miel profond | Grain du logo sur fond clair | `#B9781A` | 185 120 26 | 0 35 86 27 |
 | Anthracite | Logo et texte sur clair | `#2B2520` | 43 37 32 | 0 14 26 83 |
-| Blanc cassé | Fond clair ; logo sur sombre | `#FAF6EE` | 250 246 238 | 0 2 5 2 |
+| Blanc cassé | Fond de marque (démarrage, stores) ; logo sur sombre ; le fond des écrans de l'app est le gris `#F4F4F2` (voir `docs/BRAND.md`) | `#FAF6EE` | 250 246 238 | 0 2 5 2 |
 | Nuit | Fond sombre | `#1C1815` | 28 24 21 | 0 14 25 89 |
 | Gris chaud clair | Métadonnées sur clair | `#766C62` | 118 108 98 | 0 8 17 54 |
 | Gris chaud sombre | Métadonnées sur sombre | `#A39A90` | 163 154 144 | 0 6 12 36 |
@@ -78,7 +78,7 @@ Les valeurs CMJN sont converties mathématiquement. Pour un vrai tirage, il faut
 | `exports/app/android-{foreground,background,monochrome}-*.{svg,png}` | Icône adaptative Android ; monochrome pour les icônes thémées d'Android 13+ |
 | `exports/web/` | favicon.ico, favicon.svg, apple-touch-icon, icon-192/512, maskable, site.webmanifest, `head-snippet.html` |
 | `presentation/lockups-couleurs.png` | Tous les lockups sur leurs fonds, coupes par taille, palette, erreur en situation (`build_sheet.py`) |
-| `build_symbol.py`, `build_wordmark.py`, `build_lockups.py`, `palette.json` | Sources : modifier `palette.json` ou les paramètres, puis relancer les scripts |
+| `build_symbol.py`, `build_wordmark.py`, `build_lockups.py`, `../palette.json` | Sources : modifier `design/palette.json` ou les paramètres, puis relancer les scripts |
 
 ## 8. Points ouverts
 - **Recherche d'antériorité** de la marque et du symbole (IPI suisse, EUIPO, recherche d'image inversée) avant la publication sur les stores. Les hexagones sont fréquents dans la tech.
