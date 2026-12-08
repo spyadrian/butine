@@ -37,6 +37,7 @@ def test_stats_match_last_cycle_log(client, session, capsys):
     assert (log["feeds_polled"], log["new_papers"], log["errors"], log["purged"]) == (2, 2, 0, 1)
     assert (log["embedded_papers"], log["pending_embeddings"]) == (2, 0)
     assert (log["headlines_written"], log["pending_headlines"]) == (2, 0)
+    assert log["top_picks_read"] == 2  # without HTML versions, read all the same
     assert log.keys() == {
         "duration_ms",
         "feeds_polled",
@@ -47,5 +48,6 @@ def test_stats_match_last_cycle_log(client, session, capsys):
         "pending_embeddings",
         "headlines_written",
         "pending_headlines",
+        "top_picks_read",
     }  # no count of updated papers: a known paper is never rewritten
     assert (stats["active_sources"], stats["inactive_sources"], stats["papers"]) == (2, 1, 2)

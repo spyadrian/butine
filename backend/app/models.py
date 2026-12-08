@@ -116,6 +116,7 @@ class FetchCycle(Base):
     pending_embeddings: Mapped[int]  # papers still without embedding at the end of the cycle
     headlines_written: Mapped[int]
     pending_headlines: Mapped[int]  # papers still waiting for a headline at the end
+    top_picks_read: Mapped[int]  # in full, or from the abstract alone (ADR 0016)
 
 
 class User(Base):

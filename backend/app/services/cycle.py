@@ -76,6 +76,7 @@ def run_cycle(
         pending_embeddings=pending,
         headlines_written=headlines.done,
         pending_headlines=pending_headlines(session),
+        top_picks_read=top_picks.done,
     )
     session.add(cycle)
     session.commit()

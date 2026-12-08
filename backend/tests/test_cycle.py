@@ -416,9 +416,10 @@ def test_top_pick_reads_are_capped_per_pass_newest_first(session, monkeypatch):
         arxiv.html[f"2410.{hours}"] = FULL_TEXT
     llm = FakeLLM()
 
-    run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
 
     assert [title for title, _ in llm.read] == ["Newest", "Middle"]
+    assert cycle.top_picks_read == 2
     run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
     assert [title for title, _ in llm.read][2:] == ["Oldest"]
 
@@ -434,7 +435,7 @@ def test_an_llm_failure_while_reading_counts_one_error_and_is_retried(session):
 
     cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM(reading=down))
 
-    assert (cycle.errors, cycle.headlines_written) == (1, 1)
+    assert (cycle.errors, cycle.headlines_written, cycle.top_picks_read) == (1, 1, 0)
     assert readings(session) == {"T": (None, None, None, False)}
     run_cycle(session, arxiv.client(), FakeEmbedder(), FakeLLM())
     assert readings(session) == {"T": (STORED_KEY_FIGURES, "ETH Zurich", True, True)}
