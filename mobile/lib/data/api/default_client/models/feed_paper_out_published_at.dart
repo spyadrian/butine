@@ -4,8 +4,8 @@ class FeedPaperOutPublishedAt {
   FeedPaperOutPublishedAt._(this._json, this.hasString, this.hasNull);
 
   factory FeedPaperOutPublishedAt.fromJson(Object? json) {
-    final hasString = _matches1(json);
-    final hasNull = _matches2(json);
+    final hasString = _matches3(json);
+    final hasNull = _matches4(json);
     if (!(hasString || hasNull)) {
       throw const FormatException(
         "No matching FeedPaperOutPublishedAt variant.",
@@ -39,8 +39,8 @@ class FeedPaperOutPublishedAt {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches1(Object? value) => ((value is String));
-bool _matches2(Object? value) => ((value == null));
+bool _matches3(Object? value) => ((value is String));
+bool _matches4(Object? value) => ((value == null));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

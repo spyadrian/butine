@@ -49,6 +49,10 @@ class Paper(Base):
     authors: Mapped[list[str]] = mapped_column(ARRAY(Text))
     abstract: Mapped[str] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    # "cs.AR"; for a paper received by RSS, its first category or empty (ADR 0015).
+    primary_category: Mapped[str] = mapped_column(String(50), server_default="")
+    comment: Mapped[str | None] = mapped_column(Text)  # the authors', "12 pages, 4 figures"
+    affiliation: Mapped[str | None] = mapped_column(Text)  # the first author's, rarely given
     link: Mapped[str] = mapped_column(String(2000))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When Butine first received it, never reset (New, purge, date fallback).
@@ -63,6 +67,8 @@ PAPER_COLUMNS = (
     Paper.authors,
     Paper.abstract,
     Paper.categories,
+    Paper.primary_category,
+    Paper.affiliation,
     Paper.link,
     Paper.published_at,
     Paper.fetched_at,
