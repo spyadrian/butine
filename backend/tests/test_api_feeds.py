@@ -19,7 +19,7 @@ def headers(client):
 
 @pytest.fixture
 def drawer(session, headers):
-    session.add(Source(slug="cs", name="CS", url="https://cs.example/feed", kind="arxiv"))
+    session.add(Source(slug="cs", name="CS", query="cat:cs.*", kind="arxiv"))
     session.flush()
     session.add(
         Paper(

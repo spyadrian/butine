@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Real export.arxiv.org/api/query entries fetched 2026-12-08, stitched into one feed (trimmed).
+     1) hep-ex paper with arxiv:comment and arxiv:affiliation on authors
+     2) hep-th query hit whose primary_category is another archive (cross-list), no comment
+     3) revised paper: id ends v2, published = v1 date, updated = v2 date -->
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/GtVJS1IF++kF6CF3A45H034kka8</id>
+  <title>arXiv Query: search_query=cat:hep-th&amp;id_list=&amp;start=0&amp;max_results=3</title>
+  <updated>2026-12-08T17:12:05Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=cat:hep-th&amp;start=0&amp;max_results=3&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>3</opensearch:itemsPerPage>
+  <opensearch:totalResults>188829</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2612.04125v1</id>
+    <title>Status of the Mu2e experiment at Fermilab</title>
+    <updated>2026-12-02T16:34:31Z</updated>
+    <link href="https://arxiv.org/abs/2612.04125v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.04125v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The Mu2e experiment at Fermilab will search for the charged lepton flavor violating (CLFV), neutrinoless conversion of a negative muon into an electron in the field of an aluminum nucleus. This process is forbidden within the Standard Model and remains extremely suppressed in its minimal extensions. Any observation would be a clear sign of new physics. The signal would appear as a monoenergetic electron with an energy of 104.97~MeV, just below the muon rest mass. The Mu2e experiment aims to improve the current upper limit on this process by four orders of magnitude, targeting a single event sensitivity (SES) of $3 \times 10^{-17}$. The experiment employs three solenoids arranged in sequence to produce and transport an intense pulsed beam of negative muons. Approximately $10^{18}$ muons are expected to stop in an aluminum target over three years of data taking. The experiment is currently under construction in the experimental hall, and the detector systems are undergoing commissioning. This contribution outlines the physics motivations of Mu2e and describes the design of the experimental apparatus, with particular emphasis on the electromagnetic calorimeter, the main INFN contribution to the experiment. The current status of the construction, the detector commissioning with cosmic rays, and the plans for the first physics run are also presented.</summary>
+    <category term="hep-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-02T16:34:31Z</published>
+    <arxiv:comment>14th edition of the International Workshop on e+e- collisions from Phi to Psi 2026 (PHIPSI26)</arxiv:comment>
+    <arxiv:primary_category term="hep-ex"/>
+    <author>
+      <name>Paolo Girotti</name>
+      <arxiv:affiliation>INFN, Laboratori Nazionali di Frascati, Via Enrico Fermi 54, Frascati, Italy</arxiv:affiliation>
+    </author>
+    <author>
+      <name>for the Mu2e Collaboration</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.11524v1</id>
+    <title>Building the Maldacena-Ludwig Wall by Condensing Twist Fields</title>
+    <updated>2026-12-07T17:19:04Z</updated>
+    <link href="https://arxiv.org/abs/2612.11524v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.11524v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>At the Maldacena--Ludwig (ML) wall, an incoming fermion in a single flavour is reflected as a twisted-sector excitation carrying fractional charges in all four flavours. This boundary condition arises in the two-channel Kondo problem and in Callan--Rubakov monopole scattering with $N_f=4$. We realize this wall on the lattice as an interface between a critical free-fermion region and and gapped symmetry-protected topological phase. We choose the condensate that opens the gap so that its unbroken symmetries enforce the desired relation between incoming and outgoing charges. We first illustrate the construction for a single Dirac flavour and show that condensing either fermion bilinears or twist fields can produce flavour-changing reflection with integer charges for two-flavour cases. Realizing the ML wall in this construction requires a relevant perturbation built from twist fields that are non-local in the original fermionic variables. Numerical simulations of scattering from the resulting interface reproduce the desired half-integer charges.</summary>
+    <category term="cond-mat.str-el" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="hep-th" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-07T17:19:04Z</published>
+    <arxiv:primary_category term="cond-mat.str-el"/>
+    <author>
+      <name>Boris De Vos</name>
+    </author>
+    <author>
+      <name>Tokiro Numasawa</name>
+    </author>
+    <author>
+      <name>Masataka Watanabe</name>
+    </author>
+    <author>
+      <name>Atsushi Ueda</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.03511v2</id>
+    <title>Exact static two-body gravitational potential at first self-force order</title>
+    <updated>2026-12-03T16:50:23Z</updated>
+    <link href="https://arxiv.org/abs/2611.03511v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.03511v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The static interaction potential of two non-spinning point masses in general relativity was previously computed through seventh post-Newtonian order using methods of effective field theory. Its probe limit, or zeroth-self-force contribution, is determined exactly by the Schwarzschild geometry. We derive a closed-form expression for the static first-self-force correction, quadratic in the light mass, and establish its weak-field expansion to all orders. Working in harmonic gauge, we construct the required Green function for the coupled linearised gravitational equations about the Schwarzschild background. We fix its homogeneous contributions and regularised coincident limit by matching to the dimensionally continued point-source theory. The result reproduces known perturbative coefficients and determines all higher static post-Newtonian coefficients in this mass sector.</summary>
+    <category term="gr-qc" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="hep-th" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-02T17:46:38Z</published>
+    <arxiv:comment>v2: expanded to 41 pages, clearer presentation, results unchanged, includes ancillary files with verification code</arxiv:comment>
+    <arxiv:primary_category term="gr-qc"/>
+    <author>
+      <name>Ricardo Monteiro</name>
+    </author>
+  </entry>
+</feed>

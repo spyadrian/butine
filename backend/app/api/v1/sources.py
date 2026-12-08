@@ -12,13 +12,13 @@ router = APIRouter()
 
 
 class SourceOut(BaseModel):
-    """Public view of a source: fetch state (etag, errors…) stays internal."""
+    """Public view of a source: read state (watermark, errors…) stays internal."""
 
     model_config = ConfigDict(from_attributes=True)
 
     slug: str
     name: str
-    url: str
+    query: str  # arXiv API search_query, "cat:cs.*"
     kind: str
 
 
