@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, case, func, select
 from sqlalchemy.orm import Session
 
 from app.models import DRAWER_LIMITS, Drawer, DrawerStatus, User
@@ -12,13 +12,22 @@ class DrawerLimitReached(Exception):
     """The user already has as many drawers as their plan allows, frozen ones included."""
 
 
-def active_drawers(user: User) -> Select:
-    """Ids of the user's active drawers: the oldest ones, as many as their plan allows."""
+def active_drawers(user: User | None = None) -> Select:
+    """Ids of the active drawers of `user`, or of every user: each user's oldest drawers, as
+    many as their plan allows. The others are frozen."""
+    rank = func.row_number().over(
+        partition_by=Drawer.user_id, order_by=(Drawer.created_at, Drawer.id)
+    )
+    ranked = select(Drawer.id, Drawer.created_at, rank.label("rank"), User.plan).join(
+        User, User.id == Drawer.user_id
+    )
+    if user is not None:
+        ranked = ranked.where(Drawer.user_id == user.id)
+    ranked = ranked.subquery()
     return (
-        select(Drawer.id)
-        .where(Drawer.user_id == user.id)
-        .order_by(Drawer.created_at, Drawer.id)
-        .limit(DRAWER_LIMITS[user.plan])
+        select(ranked.c.id)
+        .where(ranked.c.rank <= case(DRAWER_LIMITS, value=ranked.c.plan))
+        .order_by(ranked.c.created_at, ranked.c.id)
     )
 
 

@@ -6,11 +6,14 @@ from sqlalchemy.orm import Session
 from app.config import MATCH_THRESHOLD
 from app.models import NEWEST_FIRST, Match, Paper
 from app.services.llm import LLM
+from app.services.plan import active_drawers
 
-# A paper waits for a headline once a drawer keeps it; the matches recorded before headlines
+# A paper waits for a headline once an active drawer keeps it; the matches recorded before headlines
 # existed join the same queue.
 _WAITING = Paper.headline.is_(None) & exists().where(
-    Match.paper_id == Paper.id, Match.score >= MATCH_THRESHOLD
+    Match.paper_id == Paper.id,
+    Match.score >= MATCH_THRESHOLD,
+    Match.drawer_id.in_(active_drawers()),
 )
 
 

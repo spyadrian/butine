@@ -119,6 +119,27 @@ def add_drawer(session) -> None:
     session.flush()
 
 
+def add_frozen_drawer_only(session) -> None:
+    """A Free user whose two active drawers keep nothing, and whose frozen third one, already
+    embedded, keeps every paper."""
+    user = User(id=uuid.uuid4())
+    session.add(user)
+    session.flush()
+    elsewhere = [0.0, 0.0, 1.0] + [0.0] * 381  # orthogonal to every FakeEmbedder vector
+    for days, embedding in ((3, elsewhere), (2, elsewhere), (1, [0.6, 0.8] + [0.0] * 382)):
+        session.add(
+            Drawer(
+                user_id=user.id,
+                name="d",
+                icon="label",
+                prompt="p",
+                created_at=ago(hours=24 * days),
+                embedding=embedding,
+            )
+        )
+    session.flush()
+
+
 def add_unmatched_paper(session, title: str, similarity: float = 0.0) -> None:
     """An embedded paper at `similarity` of every FakeEmbedder vector: 0, no drawer keeps it."""
     rest = math.sqrt(1 - similarity**2)
@@ -155,6 +176,20 @@ def test_a_paper_with_a_match_gets_a_headline_and_one_without_is_never_sent(sess
     assert llm.titles == ["Matched"]
     assert headlines(session) == {"Matched": "Headline: Matched", "Unmatched": None}
     assert (cycle.headlines_written, cycle.pending_headlines) == (1, 0)
+
+
+def test_a_paper_kept_only_by_a_frozen_drawer_gets_no_headline_and_is_not_read(session):
+    add_source(session, "cs")
+    add_frozen_drawer_only(session)
+    arxiv = arxiv_with("2410.1")
+    arxiv.html["2410.1"] = FULL_TEXT
+    llm = FakeLLM()
+
+    cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
+
+    assert session.scalar(select(func.count()).select_from(Match)) == 1  # recorded all the same
+    assert (llm.titles, llm.read, arxiv.html_reads()) == ([], [], [])
+    assert (cycle.headlines_written, cycle.pending_headlines) == (0, 0)
 
 
 def test_headlines_are_capped_per_pass_newest_papers_first(session, monkeypatch):

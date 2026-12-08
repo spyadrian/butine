@@ -11,10 +11,13 @@ from app.config import TOP_PICK_THRESHOLD
 from app.models import NEWEST_FIRST, Match, Paper
 from app.services.arxiv import read_full_text
 from app.services.llm import LLM
+from app.services.plan import active_drawers
 
-# A paper waits to be read once it is a top pick of a drawer, whatever its other matches.
+# A paper waits to be read once it is a top pick of an active drawer, whatever its other matches.
 _WAITING = Paper.top_pick_read_at.is_(None) & exists().where(
-    Match.paper_id == Paper.id, Match.score >= TOP_PICK_THRESHOLD
+    Match.paper_id == Paper.id,
+    Match.score >= TOP_PICK_THRESHOLD,
+    Match.drawer_id.in_(active_drawers()),
 )
 
 
