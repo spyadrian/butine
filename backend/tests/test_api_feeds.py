@@ -71,6 +71,7 @@ def test_feed_returns_one_shape(client, headers, drawer, path):
             "source": "CS",
             "score": pytest.approx(0.9, abs=1e-4),
             "drawer_ids": [drawer.id],
+            "top_pick": True,
         }
     ]
 

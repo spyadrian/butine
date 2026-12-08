@@ -30,6 +30,7 @@ void main() {
               'source': 'arxiv',
               'score': 0.82,
               'drawer_ids': [3],
+              'top_pick': false,
             },
           ]),
         )

@@ -52,6 +52,7 @@ void main() {
                 'source': 'arXiv',
                 'score': 0.8,
                 'drawer_ids': [7],
+                'top_pick': false,
               },
             ]),
             200,

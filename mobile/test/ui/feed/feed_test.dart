@@ -28,6 +28,7 @@ FeedPaperOut paper(int i) => FeedPaperOut(
   source: 'arXiv — Computer Science',
   score: 0.8,
   drawerIds: const [1],
+  topPick: false,
 );
 
 /// Serves [total] papers, newest first, in pages; throws [failure] if set.
