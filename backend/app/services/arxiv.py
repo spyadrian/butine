@@ -23,8 +23,8 @@ ENTRY_ID = re.compile(r"^https?://arxiv\.org/abs/(.+)v\d+$")  # the version is d
 ERROR_ID = "https://arxiv.org/api/errors"
 
 
-class FeedError(Exception):
-    pass
+class ArxivError(Exception):
+    """arXiv answered, but not with a page of papers."""
 
 
 @dataclass(frozen=True)
@@ -36,10 +36,9 @@ class PaperEntry:
     categories: list[str]
     link: str
     published_at: datetime  # first submission (v1), whatever version came back
-    # Not stored yet.
-    primary_category: str | None = None
+    primary_category: str = ""  # "cs.AR"; arXiv always gives it
     comment: str | None = None  # the authors', for the latest version
-    affiliations: list[list[str]] | None = None  # one list per author, often empty
+    affiliation: str | None = None  # the first author's, joined with "; ", rarely given
 
 
 @dataclass(frozen=True)
@@ -62,13 +61,16 @@ def _text(element: ET.Element, path: str) -> str | None:
 def _parse_entry(entry: ET.Element) -> PaperEntry | None:
     entry_id = _text(entry, f"{ATOM}id") or ""
     if entry_id == ERROR_ID:
-        raise FeedError(f"arXiv API error: {_text(entry, f'{ATOM}summary')}")
+        raise ArxivError(f"arXiv API error: {_text(entry, f'{ATOM}summary')}")
     match = ENTRY_ID.match(entry_id)
     published = _text(entry, f"{ATOM}published")
     if not match or not published:
         return None
     authors = entry.findall(f"{ATOM}author")
     primary = entry.find(f"{ARXIV}primary_category")
+    first_affiliations = (
+        [clean(a.text or "") for a in authors[0].findall(f"{ARXIV}affiliation")] if authors else []
+    )
     comment = _text(entry, f"{ARXIV}comment")
     return PaperEntry(
         external_id=f"arxiv:{match[1]}",
@@ -78,11 +80,9 @@ def _parse_entry(entry: ET.Element) -> PaperEntry | None:
         categories=[c.get("term") for c in entry.findall(f"{ATOM}category")],
         link=f"https://arxiv.org/abs/{match[1]}",
         published_at=datetime.fromisoformat(published),
-        primary_category=primary.get("term") if primary is not None else None,
+        primary_category=(primary.get("term") or "") if primary is not None else "",
         comment=clean(comment) if comment else None,
-        affiliations=[
-            [clean(f.text or "") for f in a.findall(f"{ARXIV}affiliation")] for a in authors
-        ],
+        affiliation="; ".join(first_affiliations) or None,
     )
 
 
@@ -91,9 +91,9 @@ def parse_atom(content: bytes) -> Page:
     try:
         root = ET.fromstring(content)
     except ET.ParseError as e:
-        raise FeedError(f"unreadable feed: {e}") from e
+        raise ArxivError(f"unreadable answer: {e}") from e
     if root.tag != f"{ATOM}feed":
-        raise FeedError(f"unreadable feed: root is {root.tag}")
+        raise ArxivError(f"unreadable answer: root is {root.tag}")
     entries = (_parse_entry(e) for e in root.findall(f"{ATOM}entry"))
     total = _text(root, f"{OPENSEARCH}totalResults")
     return Page(entries=[e for e in entries if e is not None], total=int(total or 0))
@@ -134,7 +134,7 @@ def api_client(
     transport = transport or httpx2.HTTPTransport(limits=httpx2.Limits(max_connections=1))
     return httpx2.Client(
         transport=ThrottledTransport(transport, clock, sleep),
-        timeout=60,
+        timeout=30,
         follow_redirects=True,
         headers={"User-Agent": "butine/0.1"},
     )

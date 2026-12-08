@@ -24,7 +24,8 @@ def upgrade() -> None:
         "papers",
         sa.Column("primary_category", sa.String(length=50), server_default="", nullable=False),
     )
-    # A paper received by RSS was not given its primary category: its first one stands in.
+    # Received by RSS, a paper was not given its primary category: its first category
+    # stands in, or empty when it has none.
     op.execute("UPDATE papers SET primary_category = COALESCE(categories[1], '')")
     op.add_column("papers", sa.Column("comment", sa.Text(), nullable=True))
     op.add_column("papers", sa.Column("affiliation", sa.Text(), nullable=True))

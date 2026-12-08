@@ -18,7 +18,7 @@ class PaperOut(BaseModel):
     authors: list[str]
     abstract: str
     categories: list[str]
-    primary_category: str  # "cs.AR"; empty for a paper received before the arXiv API
+    primary_category: str  # "cs.AR"; received by RSS: its first category, or empty
     affiliation: str | None  # the first author's, when arXiv gives it
     link: str
     published_at: datetime | None

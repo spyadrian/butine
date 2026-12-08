@@ -49,7 +49,7 @@ class Paper(Base):
     authors: Mapped[list[str]] = mapped_column(ARRAY(Text))
     abstract: Mapped[str] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
-    # "cs.AR"; for a paper received by RSS, its first category or empty (ADR 0015).
+    # "cs.AR"; received by RSS: its first category, or empty (ADR 0015).
     primary_category: Mapped[str] = mapped_column(String(50), server_default="")
     comment: Mapped[str | None] = mapped_column(Text)  # the authors', "12 pages, 4 figures"
     affiliation: Mapped[str | None] = mapped_column(Text)  # the first author's, rarely given

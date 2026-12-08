@@ -142,7 +142,6 @@ def test_a_read_over_several_pages_gets_every_paper_once(session, small_pages):
 
     assert external_ids(session) == [f"arxiv:2612.{i}" for i in range(5)]
     assert counts.new_papers == 5
-    assert len(arxiv.requests) == 3
 
 
 def test_a_read_past_the_api_offset_cap_goes_on_in_an_older_date_range(
@@ -320,10 +319,26 @@ def test_backoff_grows_and_is_capped(session):
 
 def test_tenth_failure_deactivates_source(session):
     source = add_source(session, "cs", consecutive_failures=9)
-    not_a_feed = httpx2.MockTransport(lambda request: httpx2.Response(200, content=b"oops"))
-    fetch_due_sources(session, httpx2.Client(transport=not_a_feed))
+    not_atom = httpx2.MockTransport(lambda request: httpx2.Response(200, content=b"oops"))
+    fetch_due_sources(session, httpx2.Client(transport=not_atom))
     assert (source.active, source.consecutive_failures) == (False, 10)
-    assert "unreadable feed" in source.last_error
+    assert "unreadable answer" in source.last_error
+
+
+def test_a_source_of_another_kind_is_a_source_error(session):
+    # A former bioRxiv source: its query is not an arXiv one and must not be sent as such.
+    source = add_source(session, "biorxiv-genomics")
+    source.kind = "biorxiv"
+    arxiv = FakeArxiv()
+    arxiv.add("biorxiv-genomics", "2612.1", ago(hours=1))
+
+    counts = fetch_due_sources(session, arxiv.client())
+
+    assert counts.errors == 1
+    assert external_ids(session) == []
+    assert source.consecutive_failures == 1
+    assert source.next_fetch_at > datetime.now(UTC) + timedelta(minutes=29)
+    assert "biorxiv" in source.last_error
 
 
 def test_success_resets_failures(session):

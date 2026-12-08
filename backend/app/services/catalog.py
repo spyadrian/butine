@@ -57,12 +57,10 @@ def sync_sources(session: Session, entries: list[dict]) -> dict[str, int]:
             session.add(Source(**entry))
             counts["added"] += 1
             continue
-        if (source.name, source.query, source.kind) != (
-            entry["name"],
-            entry["query"],
-            entry["kind"],
-        ):
-            source.name, source.query, source.kind = entry["name"], entry["query"], entry["kind"]
+        changed = {f: entry[f] for f in FIELDS if getattr(source, f) != entry[f]}
+        if changed:
+            for field, value in changed.items():
+                setattr(source, field, value)
             counts["updated"] += 1
         if not source.active:
             # Back in the catalog, or re-listed after too many failures: retry from scratch.
