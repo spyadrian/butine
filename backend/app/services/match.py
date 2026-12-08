@@ -70,7 +70,8 @@ def rematch(session: Session) -> int:
 def matches(session: Session, user: User, drawer_id: int | None = None, limit=50, offset=0):
     """The Feed: the matches of the user's active drawers (All), or of one drawer, newest first.
 
-    Each row has the paper columns, `score` (the best among the drawers) and `drawer_ids`.
+    Each row has the paper columns, its `headline` (None until written), `score` (the best
+    among the drawers) and `drawer_ids`.
     None when `drawer_id` is not one of the user's drawers; [] when it is frozen.
     """
     drawers = Drawer.user_id == user.id
@@ -84,6 +85,7 @@ def matches(session: Session, user: User, drawer_id: int | None = None, limit=50
     query = (
         select(
             *PAPER_COLUMNS,
+            Paper.headline,
             func.max(Match.score).label("score"),
             func.array_agg(aggregate_order_by(Drawer.id, Drawer.id)).label("drawer_ids"),
         )

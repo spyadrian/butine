@@ -12,3 +12,7 @@ MATCH_THRESHOLD = float(os.environ.get("MATCH_THRESHOLD", "0.84"))  # see docs/a
 # Changing it means re-embedding everything and a new EMBEDDING_DIM, see docs/adr/0005.
 EMBEDDING_MODEL = "ibm-granite/granite-embedding-small-english-r2"
 BACKFILL_DAYS = int(os.environ.get("BACKFILL_DAYS", "7"))  # a new drawer also gets recent papers
+# Headlines written per worker cycle, to bound a busy day's LLM spend.
+HEADLINE_BATCH_LIMIT = int(os.environ.get("HEADLINE_BATCH_LIMIT", "100"))
+# Without it the worker skips the LLM steps and the feed shows titles.
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY") or None

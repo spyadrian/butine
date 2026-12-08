@@ -58,6 +58,8 @@ class Paper(Base):
     # When Butine first received it, never reset (New, purge, date fallback).
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
+    # One sentence written by the LLM once the paper has a match, shared by every user.
+    headline: Mapped[str | None] = mapped_column(Text)
 
 
 # A paper as the API shows it, and the order every list of papers uses.
@@ -92,6 +94,8 @@ class FetchCycle(Base):
     purged: Mapped[int]
     embedded_papers: Mapped[int]
     pending_embeddings: Mapped[int]  # papers still without embedding at the end of the cycle
+    headlines_written: Mapped[int]
+    pending_headlines: Mapped[int]  # matched papers still without headline at the end
 
 
 class User(Base):

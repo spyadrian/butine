@@ -60,6 +60,7 @@ def test_feed_returns_one_shape(client, headers, drawer, path):
         {
             "external_id": "arxiv:2410.00001",
             "title": "Paper 1",
+            "headline": None,  # not written yet: the app shows the title
             "authors": ["Ada Lovelace"],
             "abstract": "Abstract.",
             "categories": ["cs.AI", "cs.LG"],
@@ -89,3 +90,12 @@ def test_other_users_or_unknown_drawer_is_404(client, headers, drawer):
 
     assert client.get(f"/v1/drawers/{drawer.id}/feed", headers=other).status_code == 404
     assert client.get("/v1/drawers/999999/feed", headers=headers).status_code == 404
+
+
+def test_a_feed_paper_carries_its_headline_once_written(client, session, headers, drawer):
+    session.query(Paper).one().headline = "Small models learn to fold proteins."
+    session.flush()
+
+    [paper] = client.get("/v1/feed", headers=headers).json()
+
+    assert paper["headline"] == "Small models learn to fold proteins."
