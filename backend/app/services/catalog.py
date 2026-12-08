@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.models import Source
 
 CATALOG_PATH = Path(__file__).parent.parent.parent / "sources.yaml"
-KINDS = {"arxiv", "biorxiv"}
+KINDS = {"arxiv"}
 FIELDS = ("slug", "name", "url", "kind")
 
 
