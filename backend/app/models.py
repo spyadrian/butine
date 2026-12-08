@@ -52,6 +52,7 @@ class Paper(Base):
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
     link: Mapped[str] = mapped_column(String(2000))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When Butine received this version: reset on each new version (New, purge, date fallback).
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
 

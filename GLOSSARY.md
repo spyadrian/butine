@@ -53,7 +53,7 @@ La vue du feed qui réunit les matches de tous les drawers de l'utilisateur.
 _Avoid_ : feed global, accueil
 
 **New** :
-Se dit d'un paper arrivé depuis la dernière ouverture du feed sur cet appareil.
+Se dit d'un paper arrivé depuis la dernière ouverture du feed sur cet appareil, nouvelle version comprise.
 _Avoid_ : nouveau, non lu, unread
 
 ## Offre

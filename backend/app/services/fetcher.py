@@ -1,4 +1,4 @@
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 
 import httpx2
@@ -12,6 +12,14 @@ from app.services.feeds import FeedError, PaperEntry, parse_feed
 FETCH_INTERVAL = timedelta(minutes=30)
 MAX_BACKOFF = timedelta(hours=24)
 MAX_FAILURES = 10
+
+
+@dataclass
+class FetchCounts:
+    feeds_polled: int = 0
+    new_papers: int = 0
+    updated_papers: int = 0
+    errors: int = 0
 
 
 def upsert_papers(session: Session, source: Source, entries: list[PaperEntry]) -> tuple[int, int]:
@@ -67,23 +75,23 @@ def record_failure(source: Source, error: Exception) -> None:
         source.active = False
 
 
-def run_cycle(session: Session, client: httpx2.Client) -> dict[str, int]:
+def fetch_due_sources(session: Session, client: httpx2.Client) -> FetchCounts:
     """Fetch every active source that is due, committing after each one; return counts."""
     due = session.scalars(
         select(Source)
         .where(Source.active, Source.next_fetch_at <= datetime.now(UTC))
         .order_by(Source.id)
     ).all()
-    stats = {"feeds_polled": len(due), "new_papers": 0, "updated_papers": 0, "errors": 0}
+    counts = FetchCounts(feeds_polled=len(due))
     for source in due:
         try:
             # Savepoint: a failure undoes only this source's partial writes.
             with session.begin_nested():
                 new, updated = fetch_source(session, client, source)
-            stats["new_papers"] += new
-            stats["updated_papers"] += updated
+            counts.new_papers += new
+            counts.updated_papers += updated
         except (httpx2.HTTPError, FeedError) as error:
             record_failure(source, error)
-            stats["errors"] += 1
+            counts.errors += 1
         session.commit()
-    return stats
+    return counts
