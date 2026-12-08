@@ -45,14 +45,13 @@ class Paper(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     external_id: Mapped[str] = mapped_column(String(200), unique=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))  # first source seen
-    version: Mapped[int]
     title: Mapped[str] = mapped_column(Text)
     authors: Mapped[list[str]] = mapped_column(ARRAY(Text))
     abstract: Mapped[str] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
     link: Mapped[str] = mapped_column(String(2000))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # When Butine received this version: reset on each new version (New, purge, date fallback).
+    # When Butine first received it, never reset (New, purge, date fallback).
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
 
@@ -60,7 +59,6 @@ class Paper(Base):
 # A paper as the API shows it, and the order every list of papers uses.
 PAPER_COLUMNS = (
     Paper.external_id,
-    Paper.version,
     Paper.title,
     Paper.authors,
     Paper.abstract,
@@ -84,7 +82,6 @@ class FetchCycle(Base):
     duration_ms: Mapped[int]
     feeds_polled: Mapped[int]
     new_papers: Mapped[int]
-    updated_papers: Mapped[int]
     errors: Mapped[int]
     purged: Mapped[int]
     embedded_papers: Mapped[int]

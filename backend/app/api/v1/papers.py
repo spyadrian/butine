@@ -14,7 +14,6 @@ router = APIRouter()
 
 class PaperOut(BaseModel):
     external_id: str
-    version: int
     title: str
     authors: list[str]
     abstract: str

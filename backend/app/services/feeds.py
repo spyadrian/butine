@@ -14,8 +14,7 @@ class FeedError(Exception):
 
 @dataclass(frozen=True)
 class PaperEntry:
-    external_id: str  # "arxiv:2410.12345" / "doi:10.1101/…", without the version
-    version: int
+    external_id: str  # "arxiv:2410.12345" / "doi:10.1101/…", the same for every version
     title: str
     authors: list[str]
     abstract: str
@@ -28,7 +27,6 @@ ARXIV_ID = re.compile(r"^oai:arXiv\.org:(.+)v(\d+)$")
 ARXIV_PREAMBLE = re.compile(r"^arXiv:\S+ Announce Type: \S+ Abstract: ")
 ARXIV_AUTHOR_SEP = re.compile(r",\s*(?![^()]*\))")  # commas outside parentheses
 ARXIV_AFFILIATION = re.compile(r"\s*\([^()]*\)?$")  # "(Dept, Univ)" ending a name
-BIORXIV_VERSION = re.compile(r"v(\d+)$")
 BIORXIV_PREAMBLE = re.compile(r"^Abstract ")
 BIORXIV_AUTHOR_SEP = re.compile(r"(?<=\.),\s*")  # "Mangan, M., Millward, B." → per author
 
@@ -56,7 +54,6 @@ def parse_arxiv(entry, feed) -> PaperEntry | None:
         return None
     return PaperEntry(
         external_id=f"arxiv:{match[1]}",
-        version=int(match[2]),
         title=clean(entry.get("title", "")),
         authors=split_arxiv_authors(entry.get("author", "")),
         abstract=ARXIV_PREAMBLE.sub("", clean(entry.get("summary", ""))),
@@ -71,12 +68,10 @@ def parse_biorxiv(entry, feed) -> PaperEntry | None:
     if not doi.startswith("doi:"):
         return None
     link = entry.get("link", "").removesuffix("?rss=1")
-    version = BIORXIV_VERSION.search(link)
     # Feeds are per subject: "bioRxiv Subject Collection: Neuroscience".
     subject = feed.get("title", "").rpartition(": ")[2]
     return PaperEntry(
         external_id=doi,
-        version=int(version[1]) if version else 1,
         title=clean(entry.get("title", "")),
         authors=[a for a in BIORXIV_AUTHOR_SEP.split(clean(entry.get("author", ""))) if a],
         abstract=BIORXIV_PREAMBLE.sub("", clean(entry.get("summary", ""))),

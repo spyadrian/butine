@@ -40,7 +40,6 @@ void main() {
             jsonEncode([
               {
                 'external_id': 'p0',
-                'version': 1,
                 'title': 'Paper 0',
                 'authors': ['Ada Lovelace'],
                 'abstract': 'Abstract',

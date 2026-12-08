@@ -16,7 +16,6 @@ import '../drawer/new_drawer_test.dart' show FakeDrawerRepository;
 
 FeedPaperOut paper(int i) => FeedPaperOut(
   externalId: 'p$i',
-  version: 1,
   title: 'Paper $i',
   authors: const ['Ada Lovelace', 'Alan Turing'],
   abstract2: 'Abstract',

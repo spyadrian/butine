@@ -16,7 +16,6 @@ def test_arxiv_entries():
     first, replaced = parse_feed("arxiv", fixture("arxiv.xml"))
 
     assert first.external_id == "arxiv:2610.35890"
-    assert first.version == 1
     assert first.title.startswith("scPyviewer: a Python-native interactive viewer")
     assert first.authors == ["Hao Xuan", "Yu Huang", "Jiang Bian", "Xiangtao Liu"]
     assert first.categories == ["q-bio.GN", "cs.AI"]
@@ -27,7 +26,6 @@ def test_arxiv_entries():
     assert first.abstract.endswith("https://github.com/xuan13hao/scPyviewer.git")
 
     assert replaced.external_id == "arxiv:2310.03186"
-    assert replaced.version == 4
     assert replaced.authors[2] == "Øystein Gullbrekken"  # LaTeX "{\\O}ystein" in the feed
 
 
@@ -35,7 +33,6 @@ def test_biorxiv_entries():
     first, second = parse_feed("biorxiv", fixture("biorxiv.xml"))
 
     assert first.external_id == "doi:10.64898/2026.10.22.760929"
-    assert first.version == 1
     assert first.title == (
         "What do navigating animals see? Reconstructing the visual histories of desert ants"
     )
@@ -59,7 +56,7 @@ Abstract: We study &lt;i&gt;x&lt;/i&gt; &amp;amp; y.</description>
     </item></channel></rss>"""
     (entry,) = parse_feed("arxiv", xml)
     assert entry.abstract == "We study x & y."
-    assert (entry.external_id, entry.version) == ("arxiv:2410.12345", 2)
+    assert entry.external_id == "arxiv:2410.12345"
 
 
 def test_entry_without_identifier_is_skipped():

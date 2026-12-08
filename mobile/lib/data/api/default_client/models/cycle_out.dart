@@ -6,7 +6,6 @@ class CycleOut {
     required this.durationMs,
     required this.feedsPolled,
     required this.newPapers,
-    required this.updatedPapers,
     required this.errors,
     required this.purged,
     required this.embeddedPapers,
@@ -19,7 +18,6 @@ class CycleOut {
     durationMs: _readJsonInteger(json["duration_ms"]),
     feedsPolled: _readJsonInteger(json["feeds_polled"]),
     newPapers: _readJsonInteger(json["new_papers"]),
-    updatedPapers: _readJsonInteger(json["updated_papers"]),
     errors: _readJsonInteger(json["errors"]),
     purged: _readJsonInteger(json["purged"]),
     embeddedPapers: _readJsonInteger(json["embedded_papers"]),
@@ -38,8 +36,6 @@ class CycleOut {
 
   final int newPapers;
 
-  final int updatedPapers;
-
   final int errors;
 
   final int purged;
@@ -53,7 +49,6 @@ class CycleOut {
     "duration_ms",
     "feeds_polled",
     "new_papers",
-    "updated_papers",
     "errors",
     "purged",
     "embedded_papers",
@@ -69,7 +64,6 @@ class CycleOut {
     "duration_ms": this.durationMs,
     "feeds_polled": this.feedsPolled,
     "new_papers": this.newPapers,
-    "updated_papers": this.updatedPapers,
     "errors": this.errors,
     "purged": this.purged,
     "embedded_papers": this.embeddedPapers,

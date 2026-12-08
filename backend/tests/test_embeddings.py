@@ -23,7 +23,6 @@ def add_paper(session, n: int, source: Source) -> Paper:
     paper = Paper(
         external_id=f"arxiv:2410.{n}",
         source_id=source.id,
-        version=1,
         title=f"Title {n}",
         authors=[],
         abstract=f"Abstract {n}",

@@ -5,7 +5,6 @@ import 'feed_paper_out_published_at.dart';
 class FeedPaperOut {
   const FeedPaperOut({
     required this.externalId,
-    required this.version,
     required this.title,
     required this.authors,
     required this.abstract2,
@@ -25,7 +24,6 @@ class FeedPaperOut {
     }
     return FeedPaperOut(
       externalId: json["external_id"] as String,
-      version: _readJsonInteger(json["version"]),
       title: json["title"] as String,
       authors: (json["authors"] as List<Object?>)
           .map((item) => item as String)
@@ -51,8 +49,6 @@ class FeedPaperOut {
 
   final String externalId;
 
-  final int version;
-
   final String title;
 
   final List<String> authors;
@@ -75,7 +71,6 @@ class FeedPaperOut {
 
   static const _knownKeys = <String>{
     "external_id",
-    "version",
     "title",
     "authors",
     "abstract",
@@ -94,7 +89,6 @@ class FeedPaperOut {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "external_id": this.externalId,
-    "version": this.version,
     "title": this.title,
     "authors": this.authors.map((item) => item).toList(),
     "abstract": this.abstract2,

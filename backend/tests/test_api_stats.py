@@ -34,5 +34,13 @@ def test_stats_match_last_cycle_log(client, session, capsys):
     assert cycle == log
     assert (log["feeds_polled"], log["new_papers"], log["errors"], log["purged"]) == (2, 2, 0, 1)
     assert (log["embedded_papers"], log["pending_embeddings"]) == (2, 0)
-    assert {"duration_ms", "updated_papers"} <= log.keys()
+    assert log.keys() == {
+        "duration_ms",
+        "feeds_polled",
+        "new_papers",
+        "errors",
+        "purged",
+        "embedded_papers",
+        "pending_embeddings",
+    }  # no count of updated papers: a known paper is never rewritten
     assert (stats["active_sources"], stats["inactive_sources"], stats["papers"]) == (2, 1, 2)

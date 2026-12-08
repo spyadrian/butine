@@ -15,7 +15,6 @@ def counts(cycle):
     return {
         "feeds_polled": cycle.feeds_polled,
         "new_papers": cycle.new_papers,
-        "updated_papers": cycle.updated_papers,
         "errors": cycle.errors,
         "purged": cycle.purged,
         "embedded_papers": cycle.embedded_papers,
@@ -34,7 +33,6 @@ def test_a_cycle_fetches_purges_embeds_and_is_recorded(session):
     assert counts(cycle) == {
         "feeds_polled": 2,
         "new_papers": 2,
-        "updated_papers": 0,
         "errors": 0,
         "purged": 1,
         "embedded_papers": 2,

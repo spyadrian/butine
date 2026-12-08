@@ -19,7 +19,6 @@ class CycleOut(BaseModel):
     duration_ms: int
     feeds_polled: int
     new_papers: int
-    updated_papers: int
     errors: int
     purged: int
     embedded_papers: int
