@@ -5,7 +5,7 @@ Veille scientifique : chaque matin, l'utilisateur lit les nouveaux papiers qui c
 ## Catalogue
 
 **Source** :
-Un flux RSS/Atom de papiers : une archive arXiv (`cs`, `math`…) ou un sujet bioRxiv.
+Une archive arXiv (`cs`, `math`…) dont Butine lit les papers.
 _Avoid_ : flux RSS, feed
 
 **Catalog** :
@@ -13,8 +13,12 @@ L'ensemble fixe des sources, le même pour tous les utilisateurs, qui ne le choi
 _Avoid_ : abonnements, liste de sources
 
 **Paper** :
-Un papier scientifique tel que sa source le décrit (titre, auteurs, abstract, lien), unique dans le catalog quelles que soient ses versions.
+Un papier scientifique tel que sa source le décrit (titre, auteurs, abstract, lien), unique dans le catalog ; Butine le lit à sa première soumission et ignore ses révisions.
 _Avoid_ : article, publication
+
+**Headline** :
+La phrase en langage courant, écrite par Butine, qui dit ce qu'un paper apporte et se lit à la place de son titre.
+_Avoid_ : TL;DR, résumé, summary
 
 ## Suivi
 
@@ -38,6 +42,18 @@ _Avoid_ : résultat, hit
 La proximité minimale, la même pour tous les drawers, qu'un paper doit atteindre pour être un match.
 _Avoid_ : seuil de pertinence, sensibilité
 
+**Top pick** :
+Un match mis en avant parce que le paper est particulièrement proche du prompt.
+_Avoid_ : coup de cœur, favori, best match
+
+**Key figure** :
+Un chiffre marquant d'un top pick, avec un libellé court, que Butine relève en lisant le paper en entier.
+_Avoid_ : stat, highlight, chiffre clé
+
+**Top pick threshold** :
+La proximité minimale, la même pour tous les drawers, qu'un match doit atteindre pour être un top pick.
+_Avoid_ : second seuil
+
 **Backfill** :
 Les matches trouvés à la création d'un drawer parmi les papers des derniers jours.
 _Avoid_ : rattrapage
@@ -53,7 +69,7 @@ La vue du feed qui réunit les matches de tous les drawers de l'utilisateur.
 _Avoid_ : feed global, accueil
 
 **New** :
-Se dit d'un paper arrivé depuis la dernière ouverture du feed sur cet appareil, nouvelle version comprise.
+Se dit d'un paper arrivé depuis la dernière ouverture du feed sur cet appareil.
 _Avoid_ : nouveau, non lu, unread
 
 ## Offre
