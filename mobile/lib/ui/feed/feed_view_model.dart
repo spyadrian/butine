@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/api/butine_api.dart';
@@ -11,6 +13,7 @@ class FeedViewModel extends ChangeNotifier {
     this._drawers,
     this._store, {
     this.now = DateTime.now,
+    this.pollEvery = const Duration(seconds: 10),
   });
 
   final FeedRepository _feed;
@@ -19,6 +22,11 @@ class FeedViewModel extends ChangeNotifier {
 
   /// The clock, set by tests.
   final DateTime Function() now;
+
+  /// How often the drawers are checked while one is pending.
+  final Duration pollEvery;
+  Timer? _poll;
+  bool _disposed = false;
 
   /// The previous open of the feed; null on the first one, where nothing is New.
   DateTime? _since;
@@ -92,6 +100,7 @@ class FeedViewModel extends ChangeNotifier {
         ).wait;
         if (generation != _generation) return;
         this.drawers = drawers;
+        _watchPending();
         papers.clear();
         page = first;
       } else {
@@ -110,5 +119,41 @@ class FeedViewModel extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  Set<int> _pendingIds(List<DrawerOut> drawers) => {
+    for (final d in drawers)
+      if (d.status == DrawerStatus.pending) d.id,
+  };
+
+  /// While a drawer is pending, checks the drawers now and then; once it is
+  /// no longer, starts again from the top to show its papers.
+  void _watchPending() {
+    _poll?.cancel();
+    final pending = _pendingIds(drawers);
+    if (pending.isEmpty) return;
+    _poll = Timer(pollEvery, () async {
+      final List<DrawerOut> latest;
+      try {
+        latest = await _drawers.list();
+      } catch (_) {
+        if (!_disposed) _watchPending(); // offline for now: try again later
+        return;
+      }
+      if (_disposed) return;
+      if (setEquals(_pendingIds(latest), pending)) {
+        _watchPending();
+      } else {
+        await refresh();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _generation++; // a page still loading is dropped
+    _poll?.cancel();
+    super.dispose();
   }
 }
