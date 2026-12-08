@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Butine mockup - Drawer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Literata:opsz,wght@7..72,400;7..72,600&amp;display=swap" rel="stylesheet">
+<!-- Same icon set as the app (Material, outlined) -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<h2 class="section">Drawer</h2>
+<div class="gallery">
+<figure><figcaption>Drawer</figcaption>
+<div class="phone">
+<div class="scroll">
+<div class="topbar"><button class="round" aria-label="Back"><span class="ms">arrow_back_ios_new</span></button></div>
+<div class="drawer-head">
+<span class="tile"><span class="ms">memory</span></span>
+<div><h1>Hardware</h1>
+<div class="status"><span class="ms">check_circle</span>Ready</div></div>
+</div>
+<p class="label">Prompt</p>
+<div class="card"><p class="prompt">FPGA and ASIC accelerators that run neural networks at the edge</p></div>
+<p class="label">Latest papers</p>
+<a href="#" class="card">
+<p class="kicker">ETH Zürich · cs.AR</p>
+<p class="title">Runs an LLM on an FPGA with 4× less memory and no loss in accuracy</p>
+<span class="meta">6h ago</span>
+</a>
+<a href="#" class="card">
+<p class="kicker">KAIST · cs.AR</p>
+<p class="title">A RISC-V vector unit that halves the energy of attention layers</p>
+<span class="meta">Yesterday</span>
+</a>
+<div class="group" style="margin-top:8px">
+<a href="#" class="row danger"><span class="ms">delete</span><span class="grow">Delete drawer</span></a>
+</div>
+<p class="meta" style="margin:-8px 4px 0">Its papers leave your feed.</p>
+</div>
+</div>
+</figure>
+</div>
+<h2 class="section">States</h2>
+<div class="gallery">
+<figure><figcaption>Still reading</figcaption>
+<div class="phone"><div class="scroll">
+<div data-use="back"></div>
+<div class="drawer-head"><span class="tile"><span class="ms">battery_charging_full</span></span>
+<div><h1>Batteries</h1><div class="status"><span class="ms">hourglass_top</span>Butine is reading the latest papers…</div></div></div>
+<p class="label">Prompt</p>
+<div class="card"><p class="prompt">Solid-state battery electrolytes</p></div>
+<p class="label">Latest papers</p>
+<div class="card"><span class="meta" style="font-size:15px">The first papers appear here in a few minutes.</span></div>
+<div class="group" style="margin-top:8px"><a href="#" class="row danger"><span class="ms">delete</span><span class="grow">Delete drawer</span></a></div>
+</div></div>
+</figure>
+
+<figure><figcaption>Frozen</figcaption>
+<div class="phone"><div class="scroll">
+<div data-use="back"></div>
+<div class="drawer-head"><span class="tile" style="background:var(--card);color:var(--meta)"><span class="ms">hub</span></span>
+<div><h1>Machine learning</h1><div class="status"><span class="ms">ac_unit</span>Frozen</div></div></div>
+<div class="banner info"><span class="ms">info</span><span>This drawer is frozen. Your plan includes fewer drawers.</span></div>
+<p class="label">Prompt</p>
+<div class="card"><p class="prompt">Training efficiency of large language models</p></div>
+<div class="group" style="margin-top:8px"><a href="#" class="row danger"><span class="ms">delete</span><span class="grow">Delete drawer</span></a></div>
+</div></div>
+</figure>
+
+<figure><figcaption>Confirm delete</figcaption>
+<div class="phone"><div class="scroll">
+<div data-use="back"></div>
+<div class="drawer-head"><span class="tile"><span class="ms">memory</span></span>
+<div><h1>Hardware</h1><div class="status"><span class="ms">check_circle</span>Ready</div></div></div>
+<p class="label">Prompt</p>
+<div class="card"><p class="prompt">FPGA and ASIC accelerators that run neural networks at the edge</p></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet">
+<h3>Delete “Hardware”?</h3>
+<p class="lead" style="font-size:15px">Its papers leave your feed.</p>
+<button class="btn destructive"><span class="ms">delete</span>Delete</button>
+<button class="btn secondary">Cancel</button>
+</div>
+</div>
+</figure>
+
+<figure><figcaption>Delete failed</figcaption>
+<div class="phone"><div class="scroll">
+<div data-use="back"></div>
+<div class="drawer-head"><span class="tile"><span class="ms">memory</span></span>
+<div><h1>Hardware</h1><div class="status"><span class="ms">check_circle</span>Ready</div></div></div>
+<p class="label">Prompt</p>
+<div class="card"><p class="prompt">FPGA and ASIC accelerators that run neural networks at the edge</p></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet">
+<h3>Delete “Hardware”?</h3>
+<div class="banner"><span class="ms">wifi_off</span><span>Could not reach Butine. Check your connection and try again.</span></div>
+<button class="btn destructive">Retry</button>
+<button class="btn secondary">Cancel</button>
+</div>
+</div>
+</figure>
+</div>
+
+<script src="shared.js"></script>
+</body>
+</html>

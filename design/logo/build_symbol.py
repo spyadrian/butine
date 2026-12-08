@@ -42,7 +42,7 @@ def svg(ring, dot, ring_fill, dot_fill, bg=None, title="Butine"):
 
 if __name__ == "__main__":
     import json
-    P = json.load(open(os.path.join(HERE, "palette.json")))
+    P = json.load(open(os.path.join(HERE, "..", "palette.json")))
     std = symbol_path(cy=130)                                   # optical: a hair below centre, the dot adds weight top-right
     small = symbol_path(cy=130, Rm=90, t=34, rc=12, rd=19, dot_out=10)   # small-size cut (<= 32 px)
     tiny = symbol_path(cy=132, Rm=84, t=40, rc=8, rd=26, dot_out=14, trim=30)   # 16 px cut: shorter ends, bigger grain

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Brand colors from design/logo/palette.json (rules in docs/BRAND.md).
+/// Brand colors from design/palette.json (rules in docs/BRAND.md).
 /// The only place in the app where colors are written by hand.
 abstract final class ButineColors {
   static const honey = Color(0xFFF2A93B);
@@ -14,26 +14,37 @@ abstract final class ButineColors {
   static const errorDark = Color(0xFFE97F86);
   static const errorTint = Color(0xFFF7E7E6);
   static const errorTintDark = Color(0xFF3A2326);
+  static const appBackground = Color(0xFFF4F4F2);
+  static const card = Color(0xFFFFFFFF);
+  static const cardDark = Color(0xFF27221E);
+  static const line = Color(0xFFE4E3DF);
+  static const lineDark = Color(0xFF3A332D);
+  static const honeyTint = Color(0xFFFDF0D5);
+  static const honeyText = Color(0xFF6E4608);
+  static const honeyTintDark = Color(0xFF3A2D1A);
 }
 
 /// Interface font; papers (titles, abstracts) use [paperFontFamily].
 const uiFontFamily = 'Inter';
 const paperFontFamily = 'Literata';
 
-/// The "New" dot: honey only holds on light backgrounds as deep honey (BRAND.md).
-Color newSignalColor(ColorScheme scheme) =>
-    scheme.brightness == Brightness.light
-    ? ButineColors.honeyDeep
-    : ButineColors.honey;
+/// The "New" dot: the theme's honey highlight ([ColorScheme.tertiary]).
+Color newSignalColor(ColorScheme scheme) => scheme.tertiary;
 
 final lightTheme = _theme(
   Brightness.light,
-  background: ButineColors.offwhite,
+  background: ButineColors.appBackground,
+  card: ButineColors.card,
+  line: ButineColors.line,
   text: ButineColors.anthracite,
   metadata: ButineColors.greyLight,
   // Honey fails as text on the light background, so accents stay anthracite.
   primary: ButineColors.anthracite,
   onPrimary: ButineColors.offwhite,
+  // Honey is 1.8:1 on the light background: deep honey, large text or graphics only.
+  highlight: ButineColors.honeyDeep,
+  tagTint: ButineColors.honeyTint,
+  tagText: ButineColors.honeyText,
   error: ButineColors.error,
   onError: ButineColors.offwhite,
   errorTint: ButineColors.errorTint,
@@ -42,10 +53,15 @@ final lightTheme = _theme(
 final darkTheme = _theme(
   Brightness.dark,
   background: ButineColors.night,
+  card: ButineColors.cardDark,
+  line: ButineColors.lineDark,
   text: ButineColors.offwhite,
   metadata: ButineColors.greyDark,
   primary: ButineColors.honey,
   onPrimary: ButineColors.anthracite,
+  highlight: ButineColors.honey,
+  tagTint: ButineColors.honeyTintDark,
+  tagText: ButineColors.honey,
   error: ButineColors.errorDark,
   onError: ButineColors.night,
   errorTint: ButineColors.errorTintDark,
@@ -54,10 +70,15 @@ final darkTheme = _theme(
 ThemeData _theme(
   Brightness brightness, {
   required Color background,
+  required Color card,
+  required Color line,
   required Color text,
   required Color metadata,
   required Color primary,
   required Color onPrimary,
+  required Color highlight,
+  required Color tagTint,
+  required Color tagText,
   required Color error,
   required Color onError,
   required Color errorTint,
@@ -70,14 +91,22 @@ ThemeData _theme(
         dynamicSchemeVariant: DynamicSchemeVariant.neutral,
       ).copyWith(
         surface: background,
+        // Cards sit on the background, without a border.
+        surfaceContainerLow: card,
         onSurface: text,
         onSurfaceVariant: metadata,
         outline: metadata,
+        outlineVariant: line,
         primary: primary,
         onPrimary: onPrimary,
-        // Honey is rare: main button and the "New" signal only, always with dark text.
+        // Honey as a fill: main button, always with dark text.
         primaryContainer: ButineColors.honey,
         onPrimaryContainer: ButineColors.anthracite,
+        // Honey highlight: section titles, key figures, active tab icon (not its label), New signal.
+        tertiary: highlight,
+        // Drawer tag on a paper: honey tint.
+        tertiaryContainer: tagTint,
+        onTertiaryContainer: tagText,
         error: error,
         onError: onError,
         errorContainer: errorTint,
@@ -86,6 +115,7 @@ ThemeData _theme(
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: background,
+    cardTheme: CardThemeData(color: card, elevation: 0),
     fontFamily: uiFontFamily,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

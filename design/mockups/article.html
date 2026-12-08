@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Butine mockup - Article</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Literata:opsz,wght@7..72,400;7..72,600&amp;display=swap" rel="stylesheet">
+<!-- Same icon set as the app (Material, outlined) -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<h2 class="section">Article</h2>
+<div class="gallery">
+<figure><figcaption>Article</figcaption>
+<div class="phone">
+<div class="scroll">
+<div class="topbar">
+<button class="round" aria-label="Back"><span class="ms">arrow_back_ios_new</span></button>
+<div class="actions">
+<button class="round" aria-label="Save"><span class="ms">bookmark</span></button>
+<button class="round" aria-label="Share"><span class="ms">ios_share</span></button>
+</div>
+</div>
+<p class="kicker">ETH Zürich · cs.AR</p>
+<p class="headline" style="margin-top:-8px">Runs an LLM on an FPGA with 4× less memory and no loss in accuracy</p>
+<p class="subtitle">LowBit-Stream: Sub-4-bit Weight Streaming for Edge LLM Accelerators</p>
+<div class="stats">
+<div class="stat"><b class="hl">4×</b><span>less memory</span></div>
+<div class="stat"><b>−0.2%</b><span>accuracy</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<span class="meta">L. Chen, A. Müller, G. Rossi</span>
+<span class="meta">arXiv — Computer Science · Dec 8, 2026</span>
+<div><span class="tag"><span class="ms">memory</span>Hardware</span></div>
+</div>
+<p class="label">Abstract</p>
+<p class="abstract" style="margin-top:4px">Running large language models on edge devices is limited less by compute than by the bandwidth needed to stream weights from off-chip memory. We present LowBit-Stream, an FPGA accelerator that stores weights below four bits and decodes them on the fly, inside the datapath. On a 7B-parameter model, it needs four times less memory than an 8-bit baseline, with a drop in accuracy under 0.2 points across six benchmarks. The design fits a mid-range FPGA and reaches 21 tokens per second at 9 W.</p>
+</div>
+<div class="bottom">
+<button class="btn primary">Read on arXiv<span class="ms">open_in_new</span></button>
+</div>
+</div>
+</figure>
+</div>
+
+<script src="shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Butine mockup - New drawer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Literata:opsz,wght@7..72,400;7..72,600&amp;display=swap" rel="stylesheet">
+<!-- Same icon set as the app (Material, outlined) -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<h2 class="section">New drawer</h2>
+<div class="gallery">
+<figure><figcaption>New drawer</figcaption>
+<div class="phone">
+<div class="scroll">
+<div class="topbar"><button class="round" aria-label="Close"><span class="ms">close</span></button></div>
+<h1>New drawer</h1>
+<p class="label">Name</p>
+<div class="field"><input value="Batteries" maxlength="24" aria-label="Name"><span class="counter">9/24</span></div>
+<p class="label">Icon</p>
+<div class="icons" id="icons"></div>
+<p class="label">Prompt</p>
+<div class="field"><textarea rows="3" maxlength="500" aria-label="Prompt" placeholder="What should this drawer follow?">Solid-state battery electrolytes</textarea><span class="counter">32/500</span></div>
+<p class="label">Examples</p>
+<div class="pills">
+<button class="pill">Solid-state battery electrolytes</button>
+<button class="pill">CRISPR base editing in human cells</button>
+<button class="pill">Graph neural networks for molecules</button>
+<button class="pill">Perovskite solar cell stability</button>
+</div>
+</div>
+<div class="bottom">
+<button class="btn primary">Create</button>
+</div>
+</div>
+</figure>
+</div>
+<h2 class="section">States</h2>
+<div class="gallery">
+<figure><figcaption>Empty form</figcaption>
+<div class="phone">
+<div class="scroll">
+<div class="topbar"><button class="round" aria-label="Close"><span class="ms">close</span></button></div>
+<h1>New drawer</h1>
+<p class="label">Name</p>
+<div class="field"><input placeholder="Solid-state batteries" aria-label="Name"><span class="counter">0/24</span></div>
+<p class="label">Prompt</p>
+<div class="field"><textarea rows="3" aria-label="Prompt" placeholder="What should this drawer follow?"></textarea><span class="counter">0/500</span></div>
+</div>
+<div class="bottom"><button class="btn primary" disabled>Create</button></div>
+</div>
+</figure>
+
+<figure><figcaption>Creating</figcaption>
+<div class="phone">
+<div class="scroll dimmed">
+<div class="topbar"><button class="round" aria-label="Close"><span class="ms">close</span></button></div>
+<h1>New drawer</h1>
+<p class="label">Name</p>
+<div class="field"><input value="Batteries" aria-label="Name"><span class="counter">9/24</span></div>
+<p class="label">Prompt</p>
+<div class="field"><textarea rows="3" aria-label="Prompt">Solid-state battery electrolytes</textarea><span class="counter">32/500</span></div>
+</div>
+<div class="bottom"><button class="btn primary" aria-label="Creating"><span class="spinner"></span></button></div>
+</div>
+</figure>
+
+<figure><figcaption>Network error</figcaption>
+<div class="phone">
+<div class="scroll">
+<div class="topbar"><button class="round" aria-label="Close"><span class="ms">close</span></button></div>
+<h1>New drawer</h1>
+<p class="label">Name</p>
+<div class="field"><input value="Batteries" aria-label="Name"><span class="counter">9/24</span></div>
+<p class="label">Prompt</p>
+<div class="field"><textarea rows="3" aria-label="Prompt">Solid-state battery electrolytes</textarea><span class="counter">32/500</span></div>
+</div>
+<div class="bottom">
+<div class="banner"><span class="ms">wifi_off</span><span>Could not reach Butine. Check your connection and try again.</span></div>
+<button class="btn primary">Create</button>
+</div>
+</div>
+</figure>
+
+<figure><figcaption>Drawer limit reached</figcaption>
+<div class="phone">
+<div class="scroll">
+<div class="topbar"><button class="round" aria-label="Close"><span class="ms">close</span></button></div>
+<h1>New drawer</h1>
+<p class="label">Name</p>
+<div class="field"><input value="Batteries" aria-label="Name"><span class="counter">9/24</span></div>
+<p class="label">Prompt</p>
+<div class="field"><textarea rows="3" aria-label="Prompt">Solid-state battery electrolytes</textarea><span class="counter">32/500</span></div>
+</div>
+<div class="bottom">
+<div class="banner info"><span class="ms">info</span><span>You've reached your plan's drawer limit. Delete a drawer to make room.</span></div>
+<button class="btn primary" disabled>Create</button>
+</div>
+</div>
+</figure>
+</div>
+
+<script src="shared.js"></script>
+<script>
+// The app's closed set of drawer icons (mobile/lib/ui/core/drawer_icons.dart)
+const ids=['label','science','biotech','coronavirus','medical_services','psychology','eco','water_drop','public','rocket_launch','bolt','battery_charging_full','solar_power','memory','smart_toy','precision_manufacturing','architecture','code','hub','lock','functions','show_chart','lightbulb','star'];
+const grid=document.getElementById('icons');
+ids.forEach(id=>{const b=document.createElement('button');b.title=id;b.innerHTML=`<span class="ms">${id}</span>`;if(id==='battery_charging_full')b.className='on';
+  b.onclick=()=>{grid.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');};grid.appendChild(b);});
+</script>
+</body>
+</html>
