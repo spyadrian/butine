@@ -87,8 +87,9 @@ Future<FeedViewModel> pumpFeed(
   DrawerStatus status = DrawerStatus.ready,
   List<DrawerOut>? drawers,
   FakeDeviceStore? store,
+  FakeDrawerRepository? repo,
 }) async {
-  final repo = FakeDrawerRepository(drawers: drawers ?? [drawer(status)]);
+  repo ??= FakeDrawerRepository(drawers: drawers ?? [drawer(status)]);
   final vm = FeedViewModel(feed, repo, store ?? FakeDeviceStore());
   await tester.pumpWidget(
     MaterialApp(
@@ -97,7 +98,7 @@ Future<FeedViewModel> pumpFeed(
         '/new-drawer': (_) => const Text('New drawer screen'),
         '/drawer': (context) => DrawerScreen(
           viewModel: DrawerViewModel(
-            repo,
+            repo!,
             ModalRoute.of(context)!.settings.arguments! as DrawerOut,
           ),
         ),
@@ -221,6 +222,64 @@ void main() {
 
       await vm.select(2);
       expect(vm.reading, isFalse);
+    });
+  });
+
+  group('pending', () {
+    const poll = Duration(seconds: 10);
+
+    testWidgets('papers come in once the drawer is ready, without a pull', (
+      tester,
+    ) async {
+      final feed = FakeFeedRepository(0);
+      final repo = FakeDrawerRepository(
+        drawers: [drawer(DrawerStatus.pending)],
+      );
+      await pumpFeed(tester, feed, repo: repo);
+      expect(find.text('Butine is reading the latest papers…'), findsOneWidget);
+
+      await tester.pump(poll); // still pending: the feed is not asked again
+      expect(feed.offsets, [0]);
+
+      repo.drawers = [drawer(DrawerStatus.ready)];
+      feed.total = 2;
+      await tester.pump(poll);
+      await tester.pumpAndSettle();
+      expect(feed.offsets, [0, 0]);
+      expect(find.byType(PaperCard), findsNWidgets(2));
+
+      await tester.pump(poll * 6); // nothing pending: no more checks
+      expect(feed.offsets, [0, 0]);
+    });
+
+    testWidgets('a failed check tries again later', (tester) async {
+      final feed = FakeFeedRepository(0);
+      final repo = FakeDrawerRepository(
+        drawers: [drawer(DrawerStatus.pending)],
+      );
+      await pumpFeed(tester, feed, repo: repo);
+
+      repo.failure = http.ClientException('offline');
+      await tester.pump(poll);
+      expect(find.textContaining('Could not reach Butine'), findsNothing);
+
+      repo
+        ..failure = null
+        ..drawers = [drawer(DrawerStatus.ready)];
+      feed.total = 1;
+      await tester.pump(poll);
+      await tester.pumpAndSettle();
+      expect(find.byType(PaperCard), findsOneWidget);
+    });
+
+    testWidgets('leaving the feed stops the checks', (tester) async {
+      await pumpFeed(
+        tester,
+        FakeFeedRepository(0),
+        status: DrawerStatus.pending,
+      );
+      await tester.pumpWidget(const SizedBox());
+      // The test fails if a timer outlives the screen.
     });
   });
 
