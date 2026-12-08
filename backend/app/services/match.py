@@ -10,7 +10,7 @@ from sqlalchemy import ColumnElement, delete, exists, func, select, true
 from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
-from app.config import BACKFILL_DAYS, MATCH_THRESHOLD
+from app.config import BACKFILL_DAYS, MATCH_THRESHOLD, TOP_PICK_THRESHOLD
 from app.models import NEWEST_FIRST, PAPER_COLUMNS, Drawer, Match, Paper, Source, User
 from app.services.plan import active_drawers
 
@@ -71,7 +71,9 @@ def matches(session: Session, user: User, drawer_id: int | None = None, limit=50
     """The Feed: the matches of the user's active drawers (All), or of one drawer, newest first.
 
     Each row has the paper columns, its `headline` (None until written), `score` (the best
-    among the drawers) and `drawer_ids`.
+    among the drawers), `drawer_ids` and `top_pick`: whether that best score reaches
+    TOP_PICK_THRESHOLD, so in All a top pick of any active drawer, and in one drawer a top
+    pick of that drawer.
     None when `drawer_id` is not one of the user's drawers; [] when it is frozen.
     """
     drawers = Drawer.user_id == user.id
@@ -88,6 +90,8 @@ def matches(session: Session, user: User, drawer_id: int | None = None, limit=50
             Paper.headline,
             func.max(Match.score).label("score"),
             func.array_agg(aggregate_order_by(Drawer.id, Drawer.id)).label("drawer_ids"),
+            # Read here, not recorded: a changed threshold applies at once.
+            (func.max(Match.score) >= TOP_PICK_THRESHOLD).label("top_pick"),
         )
         .select_from(Match)
         .join(Drawer, (Drawer.id == Match.drawer_id) & drawers)

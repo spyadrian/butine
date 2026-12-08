@@ -658,6 +658,10 @@
             },
             "type": "array",
             "title": "Drawer Ids"
+          },
+          "top_pick": {
+            "type": "boolean",
+            "title": "Top Pick"
           }
         },
         "type": "object",
@@ -675,7 +679,8 @@
           "source",
           "headline",
           "score",
-          "drawer_ids"
+          "drawer_ids",
+          "top_pick"
         ],
         "title": "FeedPaperOut"
       },

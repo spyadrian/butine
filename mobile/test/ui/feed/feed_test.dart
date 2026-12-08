@@ -29,6 +29,7 @@ FeedPaperOut paper(int i) => FeedPaperOut(
   headline: FeedPaperOutHeadline.fromJson(null),
   score: 0.8,
   drawerIds: const [1],
+  topPick: false,
 );
 
 /// Serves [total] papers, newest first, in pages; throws [failure] if set.

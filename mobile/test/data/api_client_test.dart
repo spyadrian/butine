@@ -31,6 +31,7 @@ void main() {
               'headline': 'Batteries that last longer.',
               'score': 0.82,
               'drawer_ids': [3],
+              'top_pick': false,
             },
           ]),
         )

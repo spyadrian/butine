@@ -16,6 +16,7 @@ class FeedPaperOut(PaperOut):
     headline: str | None  # one sentence to read in place of the title; null until written
     score: float  # cosine similarity with the prompt, the best among drawer_ids
     drawer_ids: list[int]  # the drawers that match the paper
+    top_pick: bool  # a top pick of one of drawer_ids, see docs/adr/0006
 
 
 @router.get("/drawers/{drawer_id}/feed")
