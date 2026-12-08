@@ -72,8 +72,19 @@ def test_feed_returns_one_shape(client, headers, drawer, path):
             "score": pytest.approx(0.9, abs=1e-4),
             "drawer_ids": [drawer.id],
             "top_pick": True,
+            "lead": False,  # submitted long before now
         }
     ]
+
+
+@pytest.mark.parametrize("path", ["/v1/feed", "/v1/drawers/{id}/feed"])
+def test_feed_reads_the_lead_as_of_the_given_time(client, headers, drawer, path):
+    path = path.format(id=drawer.id)
+    as_of = {"as_of": "2026-10-25T12:00:00Z"}  # half a day after the paper
+
+    (paper,) = client.get(path, params=as_of, headers=headers).json()
+    assert paper["lead"] is True
+    assert client.get(path, params={"as_of": "soon"}, headers=headers).status_code == 422
 
 
 @pytest.mark.parametrize("path", ["/v1/feed", "/v1/drawers/{id}/feed"])
