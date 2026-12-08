@@ -326,6 +326,16 @@
             }
           },
           {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "As Of"
+            }
+          },
+          {
             "name": "x-user-id",
             "in": "header",
             "required": false,
@@ -390,6 +400,16 @@
               "minimum": 0,
               "default": 0,
               "title": "Offset"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "As Of"
             }
           },
           {
@@ -641,6 +661,10 @@
           "top_pick": {
             "type": "boolean",
             "title": "Top Pick"
+          },
+          "lead": {
+            "type": "boolean",
+            "title": "Lead"
           }
         },
         "type": "object",
@@ -658,7 +682,8 @@
           "source",
           "score",
           "drawer_ids",
-          "top_pick"
+          "top_pick",
+          "lead"
         ],
         "title": "FeedPaperOut"
       },

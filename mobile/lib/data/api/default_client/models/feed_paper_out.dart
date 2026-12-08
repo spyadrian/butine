@@ -19,6 +19,7 @@ class FeedPaperOut {
     required this.score,
     required this.drawerIds,
     required this.topPick,
+    required this.lead,
     this.additionalProperties = const {},
   });
 
@@ -50,6 +51,7 @@ class FeedPaperOut {
           .map((item) => _readJsonInteger(item))
           .toList(),
       topPick: json["top_pick"] as bool,
+      lead: json["lead"] as bool,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -85,6 +87,8 @@ class FeedPaperOut {
 
   final bool topPick;
 
+  final bool lead;
+
   static const _knownKeys = <String>{
     "external_id",
     "title",
@@ -100,6 +104,7 @@ class FeedPaperOut {
     "score",
     "drawer_ids",
     "top_pick",
+    "lead",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -121,6 +126,7 @@ class FeedPaperOut {
     "score": this.score,
     "drawer_ids": this.drawerIds.map((item) => item).toList(),
     "top_pick": this.topPick,
+    "lead": this.lead,
   };
 }
 

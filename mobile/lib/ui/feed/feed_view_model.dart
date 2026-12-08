@@ -38,6 +38,9 @@ class FeedViewModel extends ChangeNotifier {
   bool done = false; // the last page came back short
   Object? error;
 
+  /// The time the shown read started at, passed with each of its pages.
+  DateTime? _readAt;
+
   /// Bumped by each reset: a page from an older one is dropped.
   int _generation = 0;
 
@@ -94,9 +97,10 @@ class FeedViewModel extends ChangeNotifier {
     try {
       final List<FeedPaperOut> page;
       if (reset) {
+        final readAt = _readAt = now();
         final (drawers, first) = await (
           _drawers.list(),
-          _feed.page(offset: 0, drawerId: _selectedId),
+          _feed.page(offset: 0, asOf: readAt, drawerId: _selectedId),
         ).wait;
         if (generation != _generation) return;
         this.drawers = drawers;
@@ -104,7 +108,11 @@ class FeedViewModel extends ChangeNotifier {
         papers.clear();
         page = first;
       } else {
-        page = await _feed.page(offset: papers.length, drawerId: _selectedId);
+        page = await _feed.page(
+          offset: papers.length,
+          asOf: _readAt!,
+          drawerId: _selectedId,
+        );
         if (generation != _generation) return;
       }
       // Papers arriving on top push older ones down a page: skip repeats.

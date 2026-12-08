@@ -29,6 +29,7 @@ FeedPaperOut paper(int i) => FeedPaperOut(
   score: 0.8,
   drawerIds: const [1],
   topPick: false,
+  lead: false,
 );
 
 /// Serves [total] papers, newest first, in pages; throws [failure] if set.
@@ -42,6 +43,9 @@ class FakeFeedRepository implements FeedRepository {
   int shift = 0;
   final offsets = <int>[];
 
+  /// The time each page was read as of.
+  final asOfs = <DateTime>[];
+
   /// The drawer asked for with each page; null is All.
   final drawerIds = <int?>[];
 
@@ -49,8 +53,13 @@ class FakeFeedRepository implements FeedRepository {
   Completer<void>? gate;
 
   @override
-  Future<List<FeedPaperOut>> page({required int offset, int? drawerId}) async {
+  Future<List<FeedPaperOut>> page({
+    required int offset,
+    required DateTime asOf,
+    int? drawerId,
+  }) async {
     offsets.add(offset);
+    asOfs.add(asOf);
     drawerIds.add(drawerId);
     await gate?.future;
     if (failure != null) throw failure!;
@@ -147,6 +156,31 @@ void main() {
         for (var i = 0; i < 60; i++) 'p$i',
       ]);
     });
+
+    test(
+      'the pages of one read share its time, a refresh takes a new one',
+      () async {
+        final feed = FakeFeedRepository(120);
+        var clock = DateTime.utc(2026, 11, 10, 7);
+        final vm = FeedViewModel(
+          feed,
+          FakeDrawerRepository(drawers: [drawer(DrawerStatus.ready)]),
+          FakeDeviceStore(),
+          now: () => clock,
+        );
+
+        await vm.refresh();
+        clock = clock.add(const Duration(hours: 2));
+        await vm.loadMore();
+        await vm.refresh();
+
+        expect(feed.asOfs, [
+          DateTime.utc(2026, 11, 10, 7),
+          DateTime.utc(2026, 11, 10, 7),
+          DateTime.utc(2026, 11, 10, 9),
+        ]);
+      },
+    );
 
     test('refresh starts again from the top', () async {
       final feed = FakeFeedRepository(120);
@@ -559,7 +593,11 @@ class _TwoDrawerPaper extends FakeFeedRepository {
   _TwoDrawerPaper() : super(1);
 
   @override
-  Future<List<FeedPaperOut>> page({required int offset, int? drawerId}) async {
+  Future<List<FeedPaperOut>> page({
+    required int offset,
+    required DateTime asOf,
+    int? drawerId,
+  }) async {
     drawerIds.add(drawerId);
     final p = paper(0);
     return [
