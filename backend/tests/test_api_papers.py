@@ -4,7 +4,7 @@ from app.models import Paper, Source
 
 
 def add_source(session, slug):
-    source = Source(slug=slug, name=slug.upper(), url=f"https://{slug}.example/feed", kind="arxiv")
+    source = Source(slug=slug, name=slug.upper(), query="cat:cs.*", kind="arxiv")
     session.add(source)
     session.flush()
     return source

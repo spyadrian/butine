@@ -731,9 +731,9 @@
             "type": "string",
             "title": "Name"
           },
-          "url": {
+          "query": {
             "type": "string",
-            "title": "Url"
+            "title": "Query"
           },
           "kind": {
             "type": "string",
@@ -744,11 +744,11 @@
         "required": [
           "slug",
           "name",
-          "url",
+          "query",
           "kind"
         ],
         "title": "SourceOut",
-        "description": "Public view of a source: fetch state (etag, errors\u2026) stays internal."
+        "description": "Public view of a source: read state (watermark, errors\u2026) stays internal."
       },
       "StatsOut": {
         "properties": {

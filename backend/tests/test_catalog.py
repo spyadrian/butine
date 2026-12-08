@@ -19,7 +19,7 @@ def entry(slug: str, **overrides) -> dict:
     return {
         "slug": slug,
         "name": slug.title(),
-        "url": f"https://{slug}.example/feed",
+        "query": f"cat:{slug}.*",
         "kind": "arxiv",
     } | overrides
 
@@ -28,13 +28,16 @@ def sources_by_slug(session) -> dict[str, Source]:
     return {s.slug: s for s in session.scalars(select(Source))}
 
 
-def test_shipped_catalog_is_valid():
-    assert len(load_catalog(CATALOG_PATH)) > 0
+def test_shipped_catalog_queries_every_arxiv_archive():
+    queries = {e["slug"]: e["query"] for e in load_catalog(CATALOG_PATH)}
+    assert len(queries) == 20
+    assert queries["arxiv-cs"] == "cat:cs.*"  # an archive with subcategories
+    assert queries["arxiv-hep-th"] == "cat:hep-th"  # one without
 
 
 def test_load_rejects_missing_field(tmp_path):
     path = write_catalog(tmp_path, "sources:\n  - slug: a\n    name: A\n    kind: arxiv\n")
-    with pytest.raises(CatalogError, match="url"):
+    with pytest.raises(CatalogError, match="query"):
         load_catalog(path)
 
 
@@ -43,8 +46,8 @@ def test_load_rejects_duplicate_slugs(tmp_path):
         tmp_path,
         """
 sources:
-  - {slug: a, name: A, url: "https://a.example/feed", kind: arxiv}
-  - {slug: a, name: B, url: "https://b.example/feed", kind: arxiv}
+  - {slug: a, name: A, query: "cat:a.*", kind: arxiv}
+  - {slug: a, name: B, query: "cat:b.*", kind: arxiv}
 """,
     )
     with pytest.raises(CatalogError, match="duplicate"):
@@ -56,22 +59,22 @@ def test_load_rejects_unknown_kind(tmp_path):
         tmp_path,
         """
 sources:
-  - {slug: a, name: A, url: "https://a.example/feed", kind: biorxiv}
+  - {slug: a, name: A, query: "cat:a.*", kind: biorxiv}
 """,
     )
     with pytest.raises(CatalogError, match="kind"):
         load_catalog(path)
 
 
-def test_load_rejects_non_http_url(tmp_path):
+def test_load_rejects_a_query_on_something_else_than_a_category(tmp_path):
     path = write_catalog(
         tmp_path,
         """
 sources:
-  - {slug: a, name: A, url: "file:///etc/passwd", kind: arxiv}
+  - {slug: a, name: A, query: "all:electron", kind: arxiv}
 """,
     )
-    with pytest.raises(CatalogError, match="url"):
+    with pytest.raises(CatalogError, match="query"):
         load_catalog(path)
 
 
@@ -98,13 +101,13 @@ def test_sync_of_shipped_catalog_deactivates_biorxiv_and_keeps_its_papers(sessio
     assert session.scalars(select(Paper.external_id)).all() == ["doi:10.1101/x"]
 
 
-def test_sync_updates_name_and_url(session):
+def test_sync_updates_name_and_query(session):
     sync_sources(session, [entry("a")])
-    sync_sources(session, [entry("a", name="New name", url="https://new.example/feed")])
+    sync_sources(session, [entry("a", name="New name", query="cat:b")])
 
     source = sources_by_slug(session)["a"]
     assert source.name == "New name"
-    assert source.url == "https://new.example/feed"
+    assert source.query == "cat:b"
 
 
 def test_sync_deactivates_sources_removed_from_catalog(session):

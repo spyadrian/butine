@@ -28,7 +28,7 @@ def user(session):
 
 @pytest.fixture
 def source(session):
-    source = Source(slug="cs", name="CS", url="https://cs.example/feed", kind="arxiv")
+    source = Source(slug="cs", name="CS", query="cat:cs.*", kind="arxiv")
     session.add(source)
     session.flush()
     return source

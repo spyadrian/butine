@@ -6,10 +6,10 @@ def add_source(session, slug, name, active=True):
         Source(
             slug=slug,
             name=name,
-            url=f"https://{slug}.example/feed",
-            kind="rss",
+            query=f"cat:{slug}.*",
+            kind="arxiv",
             active=active,
-            etag="secret-etag",
+            last_submitted_at=None,
             last_error="boom",
         )
     )
@@ -25,6 +25,6 @@ def test_lists_only_active_sources_sorted_by_name(client, session):
 
     assert response.status_code == 200
     assert response.json() == [
-        {"slug": "alpha", "name": "Alpha", "url": "https://alpha.example/feed", "kind": "rss"},
-        {"slug": "zeta", "name": "Zeta", "url": "https://zeta.example/feed", "kind": "rss"},
+        {"slug": "alpha", "name": "Alpha", "query": "cat:alpha.*", "kind": "arxiv"},
+        {"slug": "zeta", "name": "Zeta", "query": "cat:zeta.*", "kind": "arxiv"},
     ]

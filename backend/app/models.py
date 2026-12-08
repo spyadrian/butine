@@ -17,19 +17,19 @@ class Base(DeclarativeBase):
 
 
 class Source(Base):
-    """A feed from the fixed catalog (sources.yaml), fetched once for all users."""
+    """An arXiv archive from the fixed catalog (sources.yaml), read once for all users."""
 
     __tablename__ = "sources"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     name: Mapped[str] = mapped_column(String(200))
-    url: Mapped[str] = mapped_column(String(2000))
+    query: Mapped[str] = mapped_column(String(200))  # arXiv API search_query, "cat:cs.*"
     kind: Mapped[str] = mapped_column(String(20))
     active: Mapped[bool] = mapped_column(default=True)
     # Fetch state, filled by the worker.
-    etag: Mapped[str | None] = mapped_column(String(500))
-    last_modified: Mapped[str | None] = mapped_column(String(100))
+    # Watermark: the latest first submission read, moved only by a read that went through.
+    last_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_fetch_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
