@@ -44,7 +44,6 @@ def run_cycle(session: Session, client: httpx2.Client, embed: Embed) -> FetchCyc
         duration_ms=round((time.monotonic() - start) * 1000),
         feeds_polled=fetched.feeds_polled,
         new_papers=fetched.new_papers,
-        updated_papers=fetched.updated_papers,
         errors=errors,
         purged=purged,
         embedded_papers=pending_before - pending,

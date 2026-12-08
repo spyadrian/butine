@@ -23,7 +23,6 @@ def add_paper(session, n: int, source: Source) -> Paper:
     paper = Paper(
         external_id=f"arxiv:2410.{n}",
         source_id=source.id,
-        version=1,
         title=f"Title {n}",
         authors=[],
         abstract=f"Abstract {n}",
@@ -35,7 +34,7 @@ def add_paper(session, n: int, source: Source) -> Paper:
 
 
 def setup(session, papers: int) -> Drawer:
-    source = Source(slug="cs", name="cs", url="https://feeds.example/cs", kind="arxiv")
+    source = Source(slug="cs", name="cs", query="cat:cs.*", kind="arxiv")
     user = User(id=uuid.uuid4())
     session.add_all([source, user])
     session.flush()

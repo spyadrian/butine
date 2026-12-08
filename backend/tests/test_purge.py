@@ -13,7 +13,6 @@ def add_paper(session, external_id: str, age: timedelta) -> None:
         Paper(
             external_id=external_id,
             source_id=source.id,
-            version=1,
             title="T",
             authors=[],
             abstract="A",
@@ -35,7 +34,7 @@ def test_purge_deletes_only_papers_older_than_retention(session):
 
 def add_cycle(session, age: timedelta) -> None:
     stats = dict.fromkeys(
-        ["feeds_polled", "new_papers", "updated_papers", "errors", "purged"]
+        ["feeds_polled", "new_papers", "errors", "purged"]
         + ["embedded_papers", "pending_embeddings"],
         0,
     )

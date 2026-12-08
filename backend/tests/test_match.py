@@ -28,7 +28,7 @@ def user(session):
 
 @pytest.fixture
 def source(session):
-    source = Source(slug="cs", name="CS", url="https://cs.example/feed", kind="arxiv")
+    source = Source(slug="cs", name="CS", query="cat:cs.*", kind="arxiv")
     session.add(source)
     session.flush()
     return source
@@ -62,7 +62,6 @@ def add_paper(session, source, number, embedding=None, day=25, published=True):
     paper = Paper(
         external_id=f"arxiv:2410.{number:05d}",
         source_id=source.id,
-        version=1,
         title=f"Paper {number}",
         authors=["Ada Lovelace"],
         abstract="Abstract.",

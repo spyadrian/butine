@@ -6,12 +6,24 @@ Create Date: 2026-11-08 17:22:35.497663
 
 """
 
+import re
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-from app.services.feeds import split_arxiv_authors
+from app.services.latex import latex_to_unicode
+
+# The RSS parser's author splitting, kept here since the parser is gone (ADR 0015).
+ARXIV_AUTHOR_SEP = re.compile(r",\s*(?![^()]*\))")  # commas outside parentheses
+ARXIV_AFFILIATION = re.compile(r"\s*\([^()]*\)?$")  # "(Dept, Univ)" ending a name
+
+
+def split_arxiv_authors(raw: str) -> list[str]:
+    """Split an arXiv author line, dropping trailing affiliations; "A (B) C" stays."""
+    names = (ARXIV_AFFILIATION.sub("", a.strip()) for a in ARXIV_AUTHOR_SEP.split(raw))
+    return [latex_to_unicode(n) for n in names if n]
+
 
 # revision identifiers, used by Alembic.
 revision: str = "2343117945c5"

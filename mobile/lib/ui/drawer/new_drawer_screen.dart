@@ -7,9 +7,9 @@ import 'new_drawer_view_model.dart';
 /// Short, precise prompts: they show what a good one looks like.
 const promptExamples = [
   'Solid-state battery electrolytes',
-  'CRISPR base editing in human cells',
+  'Quantum error correction codes',
   'Graph neural networks for molecules',
-  'Perovskite solar cell stability',
+  'Exoplanet atmospheres with JWST',
 ];
 
 class NewDrawerScreen extends StatefulWidget {

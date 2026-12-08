@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import EMBEDDING_MODEL
 from app.db import SessionLocal
 from app.models import FetchCycle
+from app.services.arxiv import api_client
 from app.services.cycle import run_cycle
 from app.services.embeddings import Embed
 
@@ -30,9 +31,7 @@ def main() -> None:
         # 8k-token context: big batches of long abstracts blow up the RAM
         return model.embed(texts, batch_size=2)
 
-    with httpx2.Client(
-        timeout=30, follow_redirects=True, headers={"User-Agent": "butine/0.1"}
-    ) as client:
+    with api_client() as client:
         while True:
             try:
                 with SessionLocal() as session:

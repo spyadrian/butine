@@ -40,11 +40,12 @@ void main() {
             jsonEncode([
               {
                 'external_id': 'p0',
-                'version': 1,
                 'title': 'Paper 0',
                 'authors': ['Ada Lovelace'],
                 'abstract': 'Abstract',
                 'categories': ['cs.LG'],
+                'primary_category': 'cs.LG',
+                'affiliation': null,
                 'link': 'https://arxiv.org/abs/p0',
                 'published_at': null,
                 'fetched_at': '2026-11-10T06:00:00Z',

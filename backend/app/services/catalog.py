@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import yaml
@@ -7,8 +8,10 @@ from sqlalchemy.orm import Session
 from app.models import Source
 
 CATALOG_PATH = Path(__file__).parent.parent.parent / "sources.yaml"
-KINDS = {"arxiv", "biorxiv"}
-FIELDS = ("slug", "name", "url", "kind")
+KINDS = {"arxiv"}
+FIELDS = ("slug", "name", "query", "kind")
+# An arXiv API search_query on one archive: "cat:cs.*", or "cat:hep-th" without subcategories.
+QUERY = re.compile(r"^cat:[a-z-]+(\.\*)?$")
 
 
 class CatalogError(Exception):
@@ -34,8 +37,8 @@ def load_catalog(path: Path) -> list[dict]:
                 raise CatalogError(f"{where}: missing or empty '{field}'")
         if raw["kind"] not in KINDS:
             raise CatalogError(f"{where}: kind must be one of {sorted(KINDS)}")
-        if not raw["url"].startswith(("http://", "https://")):
-            raise CatalogError(f"{where}: url must start with http:// or https://")
+        if not QUERY.match(raw["query"].strip()):
+            raise CatalogError(f"{where}: query must be one archive's category, as 'cat:cs.*'")
         if raw["slug"] in seen:
             raise CatalogError(f"{where}: duplicate slug '{raw['slug']}'")
         seen.add(raw["slug"])
@@ -54,8 +57,10 @@ def sync_sources(session: Session, entries: list[dict]) -> dict[str, int]:
             session.add(Source(**entry))
             counts["added"] += 1
             continue
-        if (source.name, source.url, source.kind) != (entry["name"], entry["url"], entry["kind"]):
-            source.name, source.url, source.kind = entry["name"], entry["url"], entry["kind"]
+        changed = {f: entry[f] for f in FIELDS if getattr(source, f) != entry[f]}
+        if changed:
+            for field, value in changed.items():
+                setattr(source, field, value)
             counts["updated"] += 1
         if not source.active:
             # Back in the catalog, or re-listed after too many failures: retry from scratch.

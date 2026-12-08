@@ -1,77 +1,124 @@
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import httpx2
-from sqlalchemy import func, literal_column, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.config import BACKFILL_DAYS
 from app.models import Paper, Source
-from app.services.feeds import FeedError, PaperEntry, parse_feed
-from app.services.match import forget_paper_matches
+from app.services.arxiv import API_URL, ArxivError, PaperEntry, parse_atom
 
-FETCH_INTERVAL = timedelta(minutes=30)
+FETCH_INTERVAL = timedelta(hours=3)
+# A later read goes back this far before the watermark, for papers arXiv indexes late.
+OVERLAP = timedelta(days=1)
+PAGE_SIZE = 2000  # the API's most per page
+MAX_START = 10_000  # the API answers 500 from this offset on
+FIRST_BACKOFF = timedelta(minutes=30)
 MAX_BACKOFF = timedelta(hours=24)
 MAX_FAILURES = 10
+KIND = "arxiv"  # the only kind read; a former bioRxiv source must not be sent to arXiv
+
+
+class UnknownKind(Exception):
+    pass
 
 
 @dataclass
 class FetchCounts:
     feeds_polled: int = 0
     new_papers: int = 0
-    updated_papers: int = 0
     errors: int = 0
 
 
-def upsert_papers(session: Session, source: Source, entries: list[PaperEntry]) -> tuple[int, int]:
-    """Insert new papers; overwrite an existing one only with a newer version.
+def insert_papers(session: Session, source: Source, entries: list[PaperEntry]) -> int:
+    """Insert the papers not known yet; a known one is never rewritten (ADR 0015).
 
-    Return (new, updated) counts.
+    Return how many were new.
     """
-    # One row per id: Postgres refuses to upsert the same row twice in one statement.
-    latest = {e.external_id: e for e in sorted(entries, key=lambda e: e.version)}
-    if not latest:
-        return 0, 0
-    stmt = insert(Paper).values([asdict(e) | {"source_id": source.id} for e in latest.values()])
-    updated = ["version", "title", "authors", "abstract", "categories", "link", "published_at"]
-    # Postgres leaves xmax at 0 on freshly inserted rows, so it tells inserts from updates.
-    rows = session.execute(
-        stmt.on_conflict_do_update(
-            index_elements=[Paper.external_id],
-            set_={col: stmt.excluded[col] for col in updated}
-            | {"fetched_at": func.now(), "embedding": None},
-            where=Paper.version < stmt.excluded.version,
-        ).returning(Paper.id, literal_column("xmax = 0"))
-    ).all()
-    forget_paper_matches(session, [paper_id for paper_id, inserted in rows if not inserted])
-    new = sum(inserted for _, inserted in rows)
-    return new, len(rows) - new
+    # One row per id: Postgres refuses to insert the same row twice in one statement.
+    unique = {e.external_id: e for e in entries}
+    if not unique:
+        return 0
+    rows = [
+        {
+            "external_id": e.external_id,
+            "source_id": source.id,
+            "title": e.title,
+            "authors": e.authors,
+            "abstract": e.abstract,
+            "categories": e.categories,
+            "primary_category": e.primary_category,
+            "comment": e.comment,
+            "affiliation": e.affiliation,
+            "link": e.link,
+            "published_at": e.published_at,
+        }
+        for e in unique.values()
+    ]
+    stmt = insert(Paper).values(rows).on_conflict_do_nothing().returning(Paper.id)
+    return len(session.execute(stmt).all())
 
 
-def fetch_source(session: Session, client: httpx2.Client, source: Source) -> tuple[int, int]:
-    """Fetch one source; return (new, updated) paper counts."""
-    headers = {}
-    if source.etag:
-        headers["If-None-Match"] = source.etag
-    if source.last_modified:
-        headers["If-Modified-Since"] = source.last_modified
-    response = client.get(source.url, headers=headers)
-    counts = 0, 0
-    if response.status_code != 304:
+def _minute(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y%m%d%H%M")
+
+
+def read_since(client: httpx2.Client, query: str, since: datetime) -> list[PaperEntry]:
+    """Every paper of the query first submitted since then, newest first, page after page."""
+    entries: list[PaperEntry] = []
+    until = datetime.now(UTC) + timedelta(days=1)
+    start = 0
+    while True:
+        params = {
+            "search_query": f"{query} AND submittedDate:[{_minute(since)} TO {_minute(until)}]",
+            "sortBy": "submittedDate",
+            "sortOrder": "descending",
+            "start": start,
+            "max_results": PAGE_SIZE,
+        }
+        response = client.get(API_URL, params=params)
         response.raise_for_status()
-        counts = upsert_papers(session, source, parse_feed(source.kind, response.content))
-        source.etag = response.headers.get("ETag")
-        source.last_modified = response.headers.get("Last-Modified")
+        page = parse_atom(response.content)
+        entries += page.entries
+        if start + PAGE_SIZE >= page.total:
+            return entries
+        if not page.entries:
+            raise ArxivError(f"empty page at {start} of {page.total}")
+        start += PAGE_SIZE
+        if start >= MAX_START:
+            # Go on from the oldest paper read, in a date range that starts again at 0.
+            until = min(e.published_at for e in page.entries)
+            start = 0
+
+
+def fetch_source(session: Session, client: httpx2.Client, source: Source) -> int:
+    """Read one source since its watermark, or BACKFILL_DAYS back; return how many were new."""
+    if source.kind != KIND:
+        raise UnknownKind(f"no reader for kind {source.kind!r}")
+    now = datetime.now(UTC)
+    if source.last_submitted_at is None:
+        since = now - timedelta(days=BACKFILL_DAYS)
+    else:
+        since = source.last_submitted_at - OVERLAP
+    entries = read_since(client, source.query, since)
+    new = insert_papers(session, source, entries)
+    # Only now that the whole read went through.
+    dates = [e.published_at for e in entries]
+    if source.last_submitted_at is not None:
+        dates.append(source.last_submitted_at)
+    source.last_submitted_at = max(dates, default=None)
     source.consecutive_failures = 0
-    source.next_fetch_at = datetime.now(UTC) + FETCH_INTERVAL
-    return counts
+    source.next_fetch_at = now + FETCH_INTERVAL
+    return new
 
 
 def record_failure(source: Source, error: Exception) -> None:
     """Back off exponentially, and give up on the source after MAX_FAILURES in a row."""
     source.consecutive_failures += 1
     source.last_error = f"{type(error).__name__}: {error}"
-    backoff = FETCH_INTERVAL * 2 ** (source.consecutive_failures - 1)
+    backoff = FIRST_BACKOFF * 2 ** (source.consecutive_failures - 1)
     source.next_fetch_at = datetime.now(UTC) + min(backoff, MAX_BACKOFF)
     if source.consecutive_failures >= MAX_FAILURES:
         source.active = False
@@ -89,10 +136,9 @@ def fetch_due_sources(session: Session, client: httpx2.Client) -> FetchCounts:
         try:
             # Savepoint: a failure undoes only this source's partial writes.
             with session.begin_nested():
-                new, updated = fetch_source(session, client, source)
+                new = fetch_source(session, client, source)
             counts.new_papers += new
-            counts.updated_papers += updated
-        except (httpx2.HTTPError, FeedError) as error:
+        except (httpx2.HTTPError, ArxivError, UnknownKind) as error:
             record_failure(source, error)
             counts.errors += 1
         session.commit()

@@ -19,17 +19,18 @@ def headers(client):
 
 @pytest.fixture
 def drawer(session, headers):
-    session.add(Source(slug="cs", name="CS", url="https://cs.example/feed", kind="arxiv"))
+    session.add(Source(slug="cs", name="CS", query="cat:cs.*", kind="arxiv"))
     session.flush()
     session.add(
         Paper(
             external_id="arxiv:2410.00001",
             source_id=session.query(Source).one().id,
-            version=1,
             title="Paper 1",
             authors=["Ada Lovelace"],
             abstract="Abstract.",
-            categories=["cs.AI"],
+            categories=["cs.AI", "cs.LG"],
+            primary_category="cs.LG",
+            affiliation="INFN",
             link="https://arxiv.org/abs/2410.00001",
             published_at=datetime(2026, 10, 25, tzinfo=UTC),
             fetched_at=datetime(2026, 10, 25, tzinfo=UTC),
@@ -58,11 +59,12 @@ def test_feed_returns_one_shape(client, headers, drawer, path):
     assert response.json() == [
         {
             "external_id": "arxiv:2410.00001",
-            "version": 1,
             "title": "Paper 1",
             "authors": ["Ada Lovelace"],
             "abstract": "Abstract.",
-            "categories": ["cs.AI"],
+            "categories": ["cs.AI", "cs.LG"],
+            "primary_category": "cs.LG",
+            "affiliation": "INFN",
             "link": "https://arxiv.org/abs/2410.00001",
             "published_at": "2026-10-25T00:00:00Z",
             "fetched_at": "2026-10-25T00:00:00Z",

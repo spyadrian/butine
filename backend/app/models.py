@@ -17,19 +17,19 @@ class Base(DeclarativeBase):
 
 
 class Source(Base):
-    """A feed from the fixed catalog (sources.yaml), fetched once for all users."""
+    """An arXiv archive from the fixed catalog (sources.yaml), read once for all users."""
 
     __tablename__ = "sources"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     name: Mapped[str] = mapped_column(String(200))
-    url: Mapped[str] = mapped_column(String(2000))
+    query: Mapped[str] = mapped_column(String(200))  # arXiv API search_query, "cat:cs.*"
     kind: Mapped[str] = mapped_column(String(20))
     active: Mapped[bool] = mapped_column(default=True)
     # Fetch state, filled by the worker.
-    etag: Mapped[str | None] = mapped_column(String(500))
-    last_modified: Mapped[str | None] = mapped_column(String(100))
+    # Watermark: the latest first submission read, moved only by a read that went through.
+    last_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_fetch_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -45,14 +45,17 @@ class Paper(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     external_id: Mapped[str] = mapped_column(String(200), unique=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))  # first source seen
-    version: Mapped[int]
     title: Mapped[str] = mapped_column(Text)
     authors: Mapped[list[str]] = mapped_column(ARRAY(Text))
     abstract: Mapped[str] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    # "cs.AR"; received by RSS: its first category, or empty (ADR 0015).
+    primary_category: Mapped[str] = mapped_column(String(50), server_default="")
+    comment: Mapped[str | None] = mapped_column(Text)  # the authors', "12 pages, 4 figures"
+    affiliation: Mapped[str | None] = mapped_column(Text)  # the first author's, rarely given
     link: Mapped[str] = mapped_column(String(2000))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # When Butine received this version: reset on each new version (New, purge, date fallback).
+    # When Butine first received it, never reset (New, purge, date fallback).
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
 
@@ -60,11 +63,12 @@ class Paper(Base):
 # A paper as the API shows it, and the order every list of papers uses.
 PAPER_COLUMNS = (
     Paper.external_id,
-    Paper.version,
     Paper.title,
     Paper.authors,
     Paper.abstract,
     Paper.categories,
+    Paper.primary_category,
+    Paper.affiliation,
     Paper.link,
     Paper.published_at,
     Paper.fetched_at,
@@ -84,7 +88,6 @@ class FetchCycle(Base):
     duration_ms: Mapped[int]
     feeds_polled: Mapped[int]
     new_papers: Mapped[int]
-    updated_papers: Mapped[int]
     errors: Mapped[int]
     purged: Mapped[int]
     embedded_papers: Mapped[int]
