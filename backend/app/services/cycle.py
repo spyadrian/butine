@@ -20,6 +20,7 @@ from app.services.embeddings import Embed, embed_pending
 from app.services.fetcher import fetch_due_sources
 from app.services.headlines import pending_headlines, write_headlines
 from app.services.llm import LLM
+from app.services.paper_queue import Pass
 from app.services.purge import purge_fetch_cycles, purge_papers
 from app.services.top_picks import read_top_picks
 
@@ -28,32 +29,13 @@ def _papers_without_embedding(session: Session) -> int:
     return session.scalar(select(func.count()).select_from(Paper).where(Paper.embedding.is_(None)))
 
 
-def _write_headlines(session: Session, llm: LLM | None) -> tuple[int, int]:
-    """Write the headlines due under the cap; return (written, errors). No LLM: skipped."""
+def _llm_passes(session: Session, client: httpx2.Client, llm: LLM | None) -> tuple[Pass, Pass]:
+    """Write the headlines, then read the top picks, each under its cap. No LLM: both skipped."""
     if llm is None:
-        return 0, 0
-    pending_before = pending_headlines(session)
-    errors = 0
-    try:
-        write_headlines(session, llm, HEADLINE_BATCH_LIMIT)
-    except Exception:
-        logging.exception("writing headlines failed")
-        session.rollback()  # headlines committed before the failure stay
-        errors = 1
-    return pending_before - pending_headlines(session), errors
-
-
-def _read_top_picks(session: Session, client: httpx2.Client, llm: LLM | None) -> int:
-    """Read the top picks due under the cap; return the errors. No LLM: skipped."""
-    if llm is None:
-        return 0
-    try:
-        read_top_picks(session, client, llm, TOP_PICK_READ_LIMIT, TOP_PICK_FULL_TEXT)
-    except Exception:
-        logging.exception("reading top picks failed")
-        session.rollback()  # readings committed before the failure stay
-        return 1
-    return 0
+        return Pass(0), Pass(0)
+    headlines = write_headlines(session, llm, HEADLINE_BATCH_LIMIT)
+    top_picks = read_top_picks(session, client, llm, TOP_PICK_READ_LIMIT, TOP_PICK_FULL_TEXT)
+    return headlines, top_picks
 
 
 def run_cycle(
@@ -81,9 +63,8 @@ def run_cycle(
         session.rollback()  # chunks committed before the failure stay
         errors += 1
     pending = _papers_without_embedding(session)
-    headlines_written, headline_errors = _write_headlines(session, llm)
-    errors += headline_errors
-    errors += _read_top_picks(session, client, llm)
+    headlines, top_picks = _llm_passes(session, client, llm)
+    errors += headlines.failed + top_picks.failed
     cycle = FetchCycle(
         started_at=started_at,
         duration_ms=round((time.monotonic() - start) * 1000),
@@ -93,7 +74,7 @@ def run_cycle(
         purged=purged,
         embedded_papers=pending_before - pending,
         pending_embeddings=pending,
-        headlines_written=headlines_written,
+        headlines_written=headlines.done,
         pending_headlines=pending_headlines(session),
     )
     session.add(cycle)
