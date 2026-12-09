@@ -15,3 +15,7 @@ design/logo/presentation/slides/
 
 # Local issue tracker (mattpocock skills)
 .scratch/
+.env
+
+# Local secrets read by docker compose (ANTHROPIC_API_KEY)
+.env
