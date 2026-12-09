@@ -41,7 +41,7 @@ class DrawerScreen extends StatelessWidget {
                 const MessageBanner.info(
                   text: 'This drawer is frozen. Your plan includes fewer drawers.',
                 ),
-              const _Label('Prompt'),
+              const SectionLabel('Prompt'),
               ButineCard(
                 child: Text(
                   d.prompt,
@@ -54,7 +54,7 @@ class DrawerScreen extends StatelessWidget {
               ),
               // A frozen drawer reads nothing more: no section.
               if (d.status != DrawerStatus.frozen) ...[
-                const _Label('Latest papers'),
+                const SectionLabel('Latest papers'),
                 ..._latest(context),
               ],
               Padding(
@@ -80,15 +80,15 @@ class DrawerScreen extends StatelessWidget {
     );
   }
 
-  /// The mockup's column: 16 between blocks, 24 above a label and 8 below,
-  /// 8 above a footnote.
+  /// The mockup's column: 16 between blocks, 24 above a label (its own 8
+  /// included) and 8 below, 8 above a footnote.
   static List<Widget> _spaced(List<Widget> children) => [
     for (final (i, child) in children.indexed) ...[
       if (i > 0)
         SizedBox(
           height: switch ((children[i - 1], child)) {
-            (_, _Label()) => 24,
-            (_Label(), _) || (_, _Footnote()) => 8,
+            (_, SectionLabel()) => 16,
+            (SectionLabel(), _) || (_, _Footnote()) => 8,
             _ => 16,
           },
         ),
@@ -214,19 +214,7 @@ class _DrawerHead extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  drawer.name,
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
-                    height: 1.1,
-                    color: s.onSurface,
-                  ),
-                ),
-              ),
+              ScreenTitle(drawer.name),
               const SizedBox(height: 4),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,27 +238,6 @@ class _DrawerHead extends StatelessWidget {
       ],
     );
   }
-}
-
-/// A section's name, small and uppercase, above its card.
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Text(
-      text.toUpperCase(),
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    ),
-  );
 }
 
 /// A meta line under the block above it.

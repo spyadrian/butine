@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// The big title at the top of a screen (New drawer, Settings, onboarding).
+/// The big title at the top of a screen (feed, drawer, New drawer, Settings,
+/// onboarding).
 class ScreenTitle extends StatelessWidget {
-  const ScreenTitle(this.text, {super.key});
+  const ScreenTitle(this.text, {super.key, this.maxLines});
 
   final String text;
+
+  /// Cut with an ellipsis past these lines; null lets it wrap.
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Text(
       text,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
       style: TextStyle(
         color: Theme.of(context).colorScheme.onSurface,
         fontSize: 34,

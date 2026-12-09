@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/components.dart';
+
 /// Top of the feed: today's date, the name of the view, and the avatar that
 /// opens the Settings.
 class FeedHeader extends StatelessWidget {
@@ -31,18 +33,7 @@ class FeedHeader extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
-                    height: 1.1,
-                    color: colors.onSurface,
-                  ),
-                ),
+                ScreenTitle(title, maxLines: 1),
               ],
             ),
           ),
