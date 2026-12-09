@@ -63,7 +63,7 @@ void main() {
     expect(store.themeModeSaved, ThemeMode.dark);
 
     // The feed underneath keeps its papers through the rebuild.
-    await tester.pageBack();
+    await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(PaperCard), findsNWidgets(3));
   });
