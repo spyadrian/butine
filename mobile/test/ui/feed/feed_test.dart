@@ -7,6 +7,7 @@ import 'package:butine/ui/drawer/drawer_screen.dart';
 import 'package:butine/ui/drawer/drawer_view_model.dart';
 import 'package:butine/ui/feed/feed_screen.dart';
 import 'package:butine/ui/feed/feed_view_model.dart';
+import 'package:butine/ui/feed/nav_bar.dart';
 import 'package:butine/ui/feed/paper_card.dart';
 import 'package:butine/ui/paper/paper_screen.dart';
 import 'package:flutter/material.dart';
@@ -119,6 +120,11 @@ DateTime _clock() => DateTime.utc(2026, 11, 10, 6);
 /// The Retry button of a network error.
 final retry = find.widgetWithText(ButineButton, 'Retry');
 
+/// The papers' list, not the pills' row which scrolls sideways.
+final feedList = find.byWidgetPredicate(
+  (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+);
+
 Future<FeedViewModel> pumpFeed(
   WidgetTester tester,
   FeedRepository feed, {
@@ -134,10 +140,12 @@ Future<FeedViewModel> pumpFeed(
     MaterialApp(
       home: FeedScreen(viewModel: vm),
       routes: {
+        '/settings': (_) => const Text('Settings screen'),
         '/new-drawer': (_) => const Text('New drawer screen'),
         '/drawer': (context) => DrawerScreen(
           viewModel: DrawerViewModel(
             repo!,
+            feed,
             ModalRoute.of(context)!.settings.arguments! as DrawerOut,
           ),
         ),
@@ -397,14 +405,118 @@ void main() {
     });
   });
 
-  group('pills', () {
-    testWidgets('hidden with a single drawer, + moves to the bar', (
+  group('header', () {
+    testWidgets('shows the date, All and the avatar', (tester) async {
+      await pumpFeed(
+        tester,
+        FakeFeedRepository(1),
+        drawers: threeDrawers,
+        now: () => DateTime(2026, 12, 8, 9),
+      );
+
+      expect(find.text('Tuesday, December 8'), findsOneWidget);
+      expect(find.widgetWithText(Pill, 'All'), findsOneWidget);
+      expect(find.text('All'), findsNWidgets(2)); // the title and its pill
+      expect(find.bySemanticsLabel('Settings'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
+    });
+
+    testWidgets('a pill names the view, All names it back', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1), drawers: threeDrawers);
+
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Solar'), findsNWidgets(2)); // the title and its pill
+      expect(find.text('All'), findsOneWidget); // its pill only
+      expect(
+        tester.getSemantics(find.widgetWithText(Pill, 'Solar')),
+        isSemantics(label: 'Solar', isSelected: true),
+      );
+
+      await tester.tap(find.widgetWithText(Pill, 'All'));
+      await tester.pumpAndSettle();
+      expect(find.text('Solar'), findsOneWidget);
+      expect(find.text('All'), findsNWidgets(2));
+    });
+
+    testWidgets('the chosen pill is brought into view', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final many = [
+        for (var i = 1; i <= 8; i++)
+          drawer(DrawerStatus.ready, id: i, name: 'Drawer number $i'),
+      ];
+      final vm = await pumpFeed(tester, FakeFeedRepository(1), drawers: many);
+      final last = find.widgetWithText(Pill, 'Drawer number 8');
+      expect(tester.getRect(last).right, greaterThan(360));
+
+      await vm.select(8);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(last).left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(last).right, lessThanOrEqualTo(360));
+    });
+
+    testWidgets('the avatar opens the Settings', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+
+      await tester.tap(find.bySemanticsLabel('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings screen'), findsOneWidget);
+    });
+  });
+
+  group('nav bar', () {
+    testWidgets('the feed tab is on, the others are shown disabled', (
       tester,
     ) async {
       await pumpFeed(tester, FakeFeedRepository(1));
-      expect(find.byType(ChoiceChip), findsNothing);
 
-      await tester.tap(find.byTooltip('New drawer'));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Today')),
+        isSemantics(label: 'Today', isButton: true, isSelected: true),
+      );
+      for (final tab in ['Categories', 'Saved', 'Search']) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(tab)),
+          isSemantics(
+            label: tab,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: false,
+          ),
+          reason: tab,
+        );
+      }
+    });
+
+    testWidgets('Categories, Saved and Search go nowhere', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+
+      for (final tab in ['Categories', 'Saved', 'Search', 'Today']) {
+        await tester.tap(find.bySemanticsLabel(tab));
+        await tester.pumpAndSettle();
+        expect(find.byType(FeedScreen), findsOneWidget, reason: tab);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('only on the feed', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+      expect(find.bySemanticsLabel('Saved'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Saved'), findsNothing);
+    });
+  });
+
+  group('pills', () {
+    testWidgets('with a single drawer, only + is left', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+      expect(find.byType(Pill), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('New drawer'));
       await tester.pumpAndSettle();
       expect(find.text('New drawer screen'), findsOneWidget);
     });
@@ -413,35 +525,37 @@ void main() {
       await pumpFeed(tester, FakeFeedRepository(1), drawers: threeDrawers);
 
       final labels = tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .map((c) => (c.label as Text).data);
+          .widgetList<Pill>(find.byType(Pill))
+          .map((p) => p.label);
       expect(labels, ['All', 'Batteries', 'Solar', 'Robots']);
-      expect(find.text('3 drawers'), findsOneWidget);
 
-      final plus = find.byTooltip('New drawer');
-      expect(
-        find.ancestor(of: plus, matching: find.byType(ActionChip)),
-        findsOneWidget,
-      );
-      await tester.tap(plus);
+      await tester.tap(find.bySemanticsLabel('New drawer'));
       await tester.pumpAndSettle();
       expect(find.text('New drawer screen'), findsOneWidget);
     });
 
-    testWidgets('a pill filters the feed and shows its prompt', (tester) async {
+    testWidgets('a pill filters the feed', (tester) async {
       final feed = FakeFeedRepository(2);
       await pumpFeed(tester, feed, drawers: threeDrawers);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
       expect(feed.drawerIds.last, 2);
-      expect(find.text('Prompt of Solar'), findsOneWidget);
-      expect(find.text('3 drawers'), findsNothing);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+      await tester.tap(find.widgetWithText(Pill, 'All'));
       await tester.pumpAndSettle();
       expect(feed.drawerIds.last, isNull);
-      expect(find.text('3 drawers'), findsOneWidget);
+    });
+
+    testWidgets('no line under the pills: no prompt, no drawer count', (
+      tester,
+    ) async {
+      await pumpFeed(tester, FakeFeedRepository(2), drawers: threeDrawers);
+      expect(find.text('3 drawers'), findsNothing);
+
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Prompt of Solar'), findsNothing);
     });
 
     testWidgets(
@@ -449,24 +563,71 @@ void main() {
       (tester) async {
         final feed = FakeFeedRepository(3);
         await pumpFeed(tester, feed, drawers: threeDrawers);
-        await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+        await tester.tap(find.widgetWithText(Pill, 'Solar'));
         await tester.pumpAndSettle();
 
-        await tester.longPress(find.widgetWithText(ChoiceChip, 'Solar'));
+        await tester.longPress(find.widgetWithText(Pill, 'Solar'));
         await tester.pumpAndSettle();
         expect(find.text('Prompt of Solar'), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
+        await tester.scrollUntilVisible(find.text('Delete drawer'), 100);
+        await tester.tap(find.text('Delete drawer'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.tap(find.widgetWithText(ButineButton, 'Delete'));
         await tester.pumpAndSettle();
 
         expect(find.byType(FeedScreen), findsOneWidget);
-        expect(find.widgetWithText(ChoiceChip, 'Solar'), findsNothing);
+        expect(find.widgetWithText(Pill, 'Solar'), findsNothing);
         expect(feed.drawerIds.last, isNull);
-        expect(find.text('2 drawers'), findsOneWidget);
+        expect(find.text('All'), findsNWidgets(2)); // the title and its pill
       },
     );
+  });
+
+  group('layout', () {
+    testWidgets('the header and the pills scroll away with the papers', (
+      tester,
+    ) async {
+      await pumpFeed(tester, FakeFeedRepository(20), drawers: threeDrawers);
+      final date = find.text('Tuesday, November 10');
+      final pill = find.widgetWithText(Pill, 'Solar');
+      final dateTop = tester.getTopLeft(date).dy;
+      final pillTop = tester.getTopLeft(pill).dy;
+
+      await tester.drag(feedList, const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(date).dy, lessThan(dateTop - 50));
+      expect(tester.getTopLeft(pill).dy, lessThan(pillTop - 50));
+    });
+
+    testWidgets('the nav bar never hides the last card nor the end line', (
+      tester,
+    ) async {
+      final feed = FakeFeedRepository(20);
+      await pumpFeed(tester, feed);
+      await tester.fling(feedList, const Offset(0, -2000), 3000);
+      await tester.pumpAndSettle();
+
+      final barTop = tester.getTopLeft(find.byType(FeedNavBar)).dy;
+      expect(tester.getBottomLeft(find.text('Paper 19')).dy, lessThan(barTop));
+      expect(
+        tester.getBottomLeft(find.text("That's all for now")).dy,
+        lessThan(barTop),
+      );
+    });
+
+    testWidgets('the nav bar never hides the next page error', (tester) async {
+      final feed = FakeFeedRepository(70);
+      await pumpFeed(tester, feed);
+      feed.failure = http.ClientException('offline');
+      await tester.scrollUntilVisible(retry, 500, scrollable: feedList);
+      await tester.pumpAndSettle();
+      await tester.fling(feedList, const Offset(0, -2000), 3000);
+      await tester.pumpAndSettle();
+
+      final barTop = tester.getTopLeft(find.byType(FeedNavBar)).dy;
+      expect(tester.getBottomLeft(retry).dy, lessThan(barTop));
+    });
   });
 
   group('screen', () {
@@ -542,7 +703,7 @@ void main() {
         ],
       );
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
       expect(find.text('This drawer is frozen'), findsOneWidget);
       expect(find.text('Your plan includes fewer drawers.'), findsOneWidget);
@@ -577,12 +738,19 @@ void main() {
       final feed = FakeFeedRepository(70);
       await pumpFeed(tester, feed);
       expect(find.text("That's all for now"), findsNothing);
-
-      await tester.scrollUntilVisible(find.text('Paper 69'), 500);
+      await tester.scrollUntilVisible(
+        find.text('Paper 69'),
+        500,
+        scrollable: feedList,
+      );
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 50]);
 
-      await tester.scrollUntilVisible(find.text("That's all for now"), 500);
+      await tester.scrollUntilVisible(
+        find.text("That's all for now"),
+        500,
+        scrollable: feedList,
+      );
       expect(find.byIcon(Icons.done_all), findsOneWidget);
       expect(feed.offsets, [0, 50]);
     });
@@ -594,7 +762,7 @@ void main() {
       await pumpFeed(tester, feed);
 
       feed.failure = http.ClientException('offline');
-      await tester.scrollUntilVisible(retry, 500);
+      await tester.scrollUntilVisible(retry, 500, scrollable: feedList);
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 50]);
       expect(find.textContaining('Could not reach Butine'), findsOneWidget);
@@ -605,7 +773,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 50, 50]);
       expect(retry, findsNothing);
-      await tester.scrollUntilVisible(find.text('Paper 69'), 500);
+      await tester.scrollUntilVisible(
+        find.text('Paper 69'),
+        500,
+        scrollable: feedList,
+      );
     });
 
     testWidgets('pull to refresh reloads from the top', (tester) async {

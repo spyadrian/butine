@@ -47,12 +47,18 @@ class Pill extends StatelessWidget {
                     Icon(icon, size: 18, color: foreground),
                     const SizedBox(width: 6),
                   ],
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: foreground,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
+                  // Loose, so a pill in a scrolling row keeps its width, and
+                  // one wider than its Wrap ends in an ellipsis.
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],

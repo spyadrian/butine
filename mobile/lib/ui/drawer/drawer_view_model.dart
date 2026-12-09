@@ -2,20 +2,58 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/api/butine_api.dart';
 import '../../data/repositories/drawer_repository.dart';
+import '../../data/repositories/feed_repository.dart';
+
+/// How many papers « Latest papers » shows.
+const latestPapersCount = 3;
 
 class DrawerViewModel extends ChangeNotifier {
-  DrawerViewModel(this._drawers, this.drawer);
+  DrawerViewModel(
+    this._drawers,
+    this._feed,
+    this.drawer, {
+    this.now = DateTime.now,
+  }) {
+    if (drawer.status == DrawerStatus.ready) loadLatest();
+  }
 
   final DrawerRepository _drawers;
+  final FeedRepository _feed;
   final DrawerOut drawer;
+  final DateTime Function() now;
 
-  /// Delete was pressed once: the screen asks to confirm.
-  bool confirming = false;
+  /// The drawer's first matches in the order the server sets, null until
+  /// read. Only a ready drawer reads them: a pending one has none yet, a
+  /// frozen one shows none.
+  List<FeedPaperOut>? latest;
+  bool loadingLatest = false;
+  Object? latestError;
+
   bool deleting = false;
   Object? error;
 
-  void askToDelete(bool ask) {
-    confirming = ask;
+  Future<void> loadLatest() async {
+    if (loadingLatest) return;
+    loadingLatest = true;
+    latestError = null;
+    notifyListeners();
+    try {
+      final page = await _feed.page(
+        offset: 0,
+        asOf: now(),
+        drawerId: drawer.id,
+      );
+      latest = page.take(latestPapersCount).toList();
+    } catch (e) {
+      latestError = e;
+    } finally {
+      loadingLatest = false;
+      notifyListeners();
+    }
+  }
+
+  /// Delete is asked again: forget the last failure.
+  void clearError() {
     error = null;
     notifyListeners();
   }
