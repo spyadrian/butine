@@ -107,14 +107,13 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               )
             else ...[
-              // The server sets the lead and the order: the app sorts nothing.
-              if (lead.isNotEmpty) ...[
-                SliverPadding(
-                  padding: _side.add(const EdgeInsets.only(top: 4, bottom: 8)),
-                  sliver: SliverToBoxAdapter(child: _leadHeading(context)),
-                ),
-                _cards(context, lead),
-              ],
+              // The feed's heading, then the lead if any: the server sets the
+              // lead and the order, the app sorts nothing.
+              SliverPadding(
+                padding: _side.add(const EdgeInsets.only(top: 4, bottom: 8)),
+                sliver: SliverToBoxAdapter(child: _heading(context)),
+              ),
+              if (lead.isNotEmpty) _cards(context, lead),
               if (rest.isNotEmpty)
                 SliverPadding(
                   padding: EdgeInsets.only(top: lead.isEmpty ? 0 : 8),
@@ -147,8 +146,8 @@ class _FeedScreenState extends State<FeedScreen> {
         ),
       );
 
-  /// The title of the section that opens the feed, in honey.
-  Widget _leadHeading(BuildContext context) {
+  /// The title that opens a feed with matches, in honey.
+  Widget _heading(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
       header: true,

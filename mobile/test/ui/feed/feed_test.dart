@@ -903,7 +903,8 @@ void main() {
       expect(find.text('Paper 0'), findsOneWidget);
 
       feed.failure = null;
-      await tester.scrollUntilVisible(retry, 500, scrollable: feedList);
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
       await tester.tap(retry);
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 0, 0]);
@@ -969,13 +970,110 @@ void main() {
       expect(find.text('Paper 5'), findsNothing);
     });
 
-    testWidgets('without a lead paper, there is no section', (tester) async {
+    testWidgets('without a lead paper, the title opens the other matches', (
+      tester,
+    ) async {
       tallScreen(tester);
       final feed = FakeFeedRepository(0)..served = [served(5), served(1)];
       await pumpFeed(tester, feed);
 
-      expect(find.text('Top picks for you'), findsNothing);
+      expect(find.text('Top picks for you'), findsOneWidget);
+      final heading = top(tester, 'Top picks for you');
+      expect(top(tester, 'Headline 5'), greaterThan(heading));
+      expect(top(tester, 'Headline 1'), greaterThan(top(tester, 'Headline 5')));
       expect(find.byType(PaperCard), findsNWidgets(2));
+    });
+
+    testWidgets('a drawer opens on the title too', (tester) async {
+      tallScreen(tester);
+      final feed = FakeFeedRepository(0)..served = [served(5), served(1)];
+      await pumpFeed(tester, feed, drawers: threeDrawers);
+
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
+      await tester.pumpAndSettle();
+      expect(feed.drawerIds.last, 2);
+      expect(find.text('Top picks for you'), findsOneWidget);
+      expect(
+        top(tester, 'Headline 5'),
+        greaterThan(top(tester, 'Top picks for you')),
+      );
+    });
+
+    group('an empty feed has no title', () {
+      const title = 'Top picks for you';
+
+      testWidgets('while loading', (tester) async {
+        final feed = FakeFeedRepository(0)
+          ..served = [served(5)]
+          ..gate = Completer();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: FeedScreen(
+              viewModel: FeedViewModel(
+                feed,
+                FakeDrawerRepository(drawers: [drawer(DrawerStatus.ready)]),
+                FakeDeviceStore(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+        expect(find.text(title), findsNothing);
+
+        feed.gate!.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(title), findsOneWidget);
+      });
+
+      testWidgets('on a network error', (tester) async {
+        final feed = FakeFeedRepository(0)
+          ..served = [served(5)]
+          ..failure = http.ClientException('offline');
+        await pumpFeed(tester, feed);
+        expect(retry, findsOneWidget);
+        expect(find.text(title), findsNothing);
+      });
+
+      testWidgets('in a pending drawer', (tester) async {
+        await pumpFeed(
+          tester,
+          FakeFeedRepository(0),
+          status: DrawerStatus.pending,
+        );
+        expect(
+          find.text('Butine is reading the latest papers…'),
+          findsOneWidget,
+        );
+        expect(find.text(title), findsNothing);
+      });
+
+      testWidgets('in a frozen drawer', (tester) async {
+        await pumpFeed(
+          tester,
+          FakeFeedRepository(0),
+          drawers: [
+            drawer(DrawerStatus.ready),
+            drawer(DrawerStatus.frozen, id: 2, name: 'Solar'),
+          ],
+        );
+        await tester.tap(find.widgetWithText(Pill, 'Solar'));
+        await tester.pumpAndSettle();
+        expect(find.text('This drawer is frozen'), findsOneWidget);
+        expect(find.text(title), findsNothing);
+      });
+
+      testWidgets('without a drawer', (tester) async {
+        await pumpFeed(tester, FakeFeedRepository(0), drawers: []);
+        expect(find.text('No drawers yet'), findsOneWidget);
+        expect(find.text(title), findsNothing);
+      });
+
+      testWidgets('without a paper', (tester) async {
+        await pumpFeed(tester, FakeFeedRepository(0));
+        expect(find.text('No papers yet'), findsOneWidget);
+        expect(find.text(title), findsNothing);
+      });
     });
 
     testWidgets('a top pick out of the lead stays a big card in its place', (
