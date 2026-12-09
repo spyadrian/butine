@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:butine/data/api/butine_api.dart';
 import 'package:butine/data/repositories/feed_repository.dart';
+import 'package:butine/ui/core/components.dart';
 import 'package:butine/ui/drawer/drawer_screen.dart';
 import 'package:butine/ui/drawer/drawer_view_model.dart';
 import 'package:butine/ui/feed/feed_screen.dart';
 import 'package:butine/ui/feed/feed_view_model.dart';
 import 'package:butine/ui/feed/paper_card.dart';
+import 'package:butine/ui/paper/paper_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -71,11 +73,6 @@ class FakeFeedRepository implements FeedRepository {
   }
 }
 
-/// The honey dot, labelled for screen readers.
-final newDot = find.byWidgetPredicate(
-  (w) => w is Semantics && w.properties.label == 'New',
-);
-
 DrawerOut drawer(
   DrawerStatus status, {
   int id = 1,
@@ -95,6 +92,12 @@ final threeDrawers = [
   drawer(DrawerStatus.pending, id: 3, name: 'Robots'),
 ];
 
+/// Six hours after paper() was published.
+DateTime _clock() => DateTime.utc(2026, 11, 10, 6);
+
+/// The Retry button of a network error.
+final retry = find.widgetWithText(ButineButton, 'Retry');
+
 Future<FeedViewModel> pumpFeed(
   WidgetTester tester,
   FeedRepository feed, {
@@ -102,9 +105,10 @@ Future<FeedViewModel> pumpFeed(
   List<DrawerOut>? drawers,
   FakeDeviceStore? store,
   FakeDrawerRepository? repo,
+  DateTime Function() now = _clock,
 }) async {
   repo ??= FakeDrawerRepository(drawers: drawers ?? [drawer(status)]);
-  final vm = FeedViewModel(feed, repo, store ?? FakeDeviceStore());
+  final vm = FeedViewModel(feed, repo, store ?? FakeDeviceStore(), now: now);
   await tester.pumpWidget(
     MaterialApp(
       home: FeedScreen(viewModel: vm),
@@ -370,23 +374,6 @@ void main() {
       expect(store.feedOpenSaves, 1);
       expect(vm.papers.every(vm.isNew), isTrue);
     });
-
-    testWidgets('a New paper carries the honey dot, others do not', (
-      tester,
-    ) async {
-      await pumpFeed(
-        tester,
-        FakeFeedRepository(1),
-        store: FakeDeviceStore()..feedOpenedAt = DateTime.utc(2026, 11, 10, 5),
-      );
-      expect(newDot, findsOneWidget);
-      expect(find.text('New'), findsNothing); // never as text
-    });
-
-    testWidgets('no dot on the first open', (tester) async {
-      await pumpFeed(tester, FakeFeedRepository(1));
-      expect(newDot, findsNothing);
-    });
   });
 
   group('pills', () {
@@ -459,38 +446,30 @@ void main() {
         expect(find.text('2 drawers'), findsOneWidget);
       },
     );
-
-    testWidgets('in All, a card names every drawer that kept it', (
-      tester,
-    ) async {
-      final feed = _TwoDrawerPaper();
-      await pumpFeed(tester, feed, drawers: threeDrawers);
-
-      final card = find.byType(PaperCard);
-      expect(
-        find.descendant(of: card, matching: find.text('Batteries')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: card, matching: find.text('Solar')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: card, matching: find.text('Robots')),
-        findsNothing,
-      );
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: card, matching: find.text('Batteries')),
-        findsNothing,
-      );
-    });
   });
 
   group('screen', () {
-    testWidgets('shows a spinner while the first page loads', (tester) async {
+    testWidgets('a card shows its title and how long ago it came out', (
+      tester,
+    ) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+
+      expect(find.text('Paper 0'), findsOneWidget);
+      expect(find.text('6h ago'), findsOneWidget);
+    });
+
+    testWidgets('a card opens the paper', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(2));
+
+      await tester.tap(find.text('Paper 1'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaperScreen), findsOneWidget);
+      expect(find.text('Paper 1'), findsWidgets);
+    });
+
+    testWidgets('loading: a spinner while the first page comes', (
+      tester,
+    ) async {
       final feed = FakeFeedRepository(3)..gate = Completer();
       await tester.pumpWidget(
         MaterialApp(
@@ -504,32 +483,35 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
 
       feed.gate!.complete();
       await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Loading'), findsNothing);
       expect(find.byType(PaperCard), findsNWidgets(3));
     });
 
-    testWidgets('a card shows title, authors, source and date', (tester) async {
-      await pumpFeed(tester, FakeFeedRepository(1));
-
-      expect(find.text('Paper 0'), findsOneWidget);
-      expect(find.text('Ada Lovelace, Alan Turing'), findsOneWidget);
-      expect(find.textContaining('arXiv — Computer Science'), findsOneWidget);
-      expect(find.textContaining('Nov 10'), findsOneWidget);
-    });
-
-    testWidgets('a pending drawer says Butine is reading', (tester) async {
+    testWidgets('pending drawer: Butine is reading, the page updates itself', (
+      tester,
+    ) async {
       await pumpFeed(
         tester,
         FakeFeedRepository(0),
         status: DrawerStatus.pending,
       );
       expect(find.text('Butine is reading the latest papers…'), findsOneWidget);
+      expect(find.text('This page updates by itself.'), findsOneWidget);
+      expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
     });
 
-    testWidgets('a frozen drawer says so', (tester) async {
+    testWidgets('no papers yet: they arrive every morning', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(0));
+      expect(find.text('No papers yet'), findsOneWidget);
+      expect(find.text('New papers arrive every morning.'), findsOneWidget);
+      expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
+    });
+
+    testWidgets('frozen drawer: says so, and why', (tester) async {
       await pumpFeed(
         tester,
         FakeFeedRepository(0),
@@ -541,43 +523,68 @@ void main() {
 
       await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('This drawer is frozen. Your plan includes fewer drawers.'),
-        findsOneWidget,
-      );
+      expect(find.text('This drawer is frozen'), findsOneWidget);
+      expect(find.text('Your plan includes fewer drawers.'), findsOneWidget);
+      expect(find.byIcon(Icons.ac_unit), findsOneWidget);
     });
 
-    testWidgets('a ready drawer with nothing says No papers yet', (
+    testWidgets('network error: a banner and Retry, which reloads', (
       tester,
     ) async {
-      await pumpFeed(tester, FakeFeedRepository(0));
-      expect(find.text('No papers yet'), findsOneWidget);
-    });
-
-    testWidgets('an error offers Retry, which reloads', (tester) async {
       final feed = FakeFeedRepository(2)
         ..failure = http.ClientException('offline');
       await pumpFeed(tester, feed);
-      expect(find.textContaining('Could not reach Butine'), findsOneWidget);
+      expect(
+        find.text(
+          'Could not reach Butine. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.wifi_off), findsOneWidget);
+      expect(find.byType(PaperCard), findsNothing);
 
       feed.failure = null;
-      await tester.tap(find.text('Retry'));
+      await tester.tap(retry);
       await tester.pumpAndSettle();
       expect(find.byType(PaperCard), findsNWidgets(2));
+      expect(retry, findsNothing);
     });
 
-    testWidgets('scrolling to the bottom loads the next page, then the end', (
+    testWidgets('end of the list: scrolling loads pages, then That\'s all', (
       tester,
     ) async {
       final feed = FakeFeedRepository(70);
       await pumpFeed(tester, feed);
+      expect(find.text("That's all for now"), findsNothing);
 
       await tester.scrollUntilVisible(find.text('Paper 69'), 500);
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 50]);
 
       await tester.scrollUntilVisible(find.text("That's all for now"), 500);
+      expect(find.byIcon(Icons.done_all), findsOneWidget);
       expect(feed.offsets, [0, 50]);
+    });
+
+    testWidgets('next page failed: the papers stay, Retry loads the page', (
+      tester,
+    ) async {
+      final feed = FakeFeedRepository(70);
+      await pumpFeed(tester, feed);
+
+      feed.failure = http.ClientException('offline');
+      await tester.scrollUntilVisible(retry, 500);
+      await tester.pumpAndSettle();
+      expect(feed.offsets, [0, 50]);
+      expect(find.textContaining('Could not reach Butine'), findsOneWidget);
+      expect(find.text('Paper 49'), findsOneWidget);
+
+      feed.failure = null;
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(feed.offsets, [0, 50, 50]);
+      expect(retry, findsNothing);
+      await tester.scrollUntilVisible(find.text('Paper 69'), 500);
     });
 
     testWidgets('pull to refresh reloads from the top', (tester) async {
@@ -588,26 +595,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 0]);
     });
+
+    testWidgets('pull to refresh works on an empty feed too', (tester) async {
+      final feed = FakeFeedRepository(0);
+      await pumpFeed(tester, feed);
+
+      await tester.fling(
+        find.text('No papers yet'),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(feed.offsets, [0, 0]);
+    });
   });
-}
-
-/// One paper, kept by drawers 1 and 2.
-class _TwoDrawerPaper extends FakeFeedRepository {
-  _TwoDrawerPaper() : super(1);
-
-  @override
-  Future<List<FeedPaperOut>> page({
-    required int offset,
-    required DateTime asOf,
-    int? drawerId,
-  }) async {
-    drawerIds.add(drawerId);
-    final p = paper(0);
-    return [
-      FeedPaperOut.fromJson({
-        ...p.toJson(),
-        'drawer_ids': [1, 2],
-      }),
-    ];
-  }
 }
