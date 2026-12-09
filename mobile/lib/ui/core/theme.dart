@@ -22,6 +22,9 @@ abstract final class ButineColors {
   static const honeyTint = Color(0xFFFDF0D5);
   static const honeyText = Color(0xFF6E4608);
   static const honeyTintDark = Color(0xFF3A2D1A);
+
+  /// Behind a sheet: black at 35%.
+  static const scrim = Color(0x59000000);
 }
 
 /// Interface font; papers (titles, abstracts) use [paperFontFamily].
@@ -45,6 +48,8 @@ final lightTheme = _theme(
   highlight: ButineColors.honeyDeep,
   tagTint: ButineColors.honeyTint,
   tagText: ButineColors.honeyText,
+  accent: ButineColors.anthracite,
+  onAccent: ButineColors.offwhite,
   error: ButineColors.error,
   onError: ButineColors.offwhite,
   errorTint: ButineColors.errorTint,
@@ -62,6 +67,8 @@ final darkTheme = _theme(
   highlight: ButineColors.honey,
   tagTint: ButineColors.honeyTintDark,
   tagText: ButineColors.honey,
+  accent: ButineColors.offwhite,
+  onAccent: ButineColors.night,
   error: ButineColors.errorDark,
   onError: ButineColors.night,
   errorTint: ButineColors.errorTintDark,
@@ -79,6 +86,8 @@ ThemeData _theme(
   required Color highlight,
   required Color tagTint,
   required Color tagText,
+  required Color accent,
+  required Color onAccent,
   required Color error,
   required Color onError,
   required Color errorTint,
@@ -107,6 +116,9 @@ ThemeData _theme(
         // Drawer tag on a paper: honey tint.
         tertiaryContainer: tagTint,
         onTertiaryContainer: tagText,
+        // Accent of the mockups: selected pill, chosen icon, avatar.
+        inverseSurface: accent,
+        onInverseSurface: onAccent,
         error: error,
         onError: onError,
         errorContainer: errorTint,
@@ -117,6 +129,12 @@ ThemeData _theme(
     scaffoldBackgroundColor: background,
     cardTheme: CardThemeData(color: card, elevation: 0),
     fontFamily: uiFontFamily,
+    // ButineSheet draws its own floating panel over the scrim.
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      modalBarrierColor: ButineColors.scrim,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: scheme.primaryContainer,
