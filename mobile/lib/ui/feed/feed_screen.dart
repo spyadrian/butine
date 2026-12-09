@@ -62,7 +62,6 @@ class _FeedScreenState extends State<FeedScreen> {
       DrawerPills(
         drawers: vm.drawers,
         selectedId: vm.selected?.id,
-        showDrawers: vm.showPills,
         onSelected: vm.select,
         onLongPress: (d) => _openDrawer(context, d),
       ),

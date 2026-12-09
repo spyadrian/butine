@@ -48,9 +48,6 @@ class FeedViewModel extends ChangeNotifier {
   DrawerOut? get selected =>
       drawers.where((d) => d.id == _selectedId).firstOrNull;
 
-  /// The pills only make sense with a choice to make.
-  bool get showPills => drawers.length > 1;
-
   /// Some shown drawer is still waiting for the worker: its papers are coming.
   bool get reading => (selected == null ? drawers : [selected!]).any(
     (d) => d.status == DrawerStatus.pending,
@@ -59,9 +56,10 @@ class FeedViewModel extends ChangeNotifier {
   /// The shown drawer is past the plan's limit: it keeps no papers.
   bool get frozen => selected?.status == DrawerStatus.frozen;
 
-  /// The drawers that kept [paper], named on its card in All only.
+  /// The drawers that kept [paper], named on its card in All only, and only
+  /// when there is more than one drawer to tell apart.
   List<DrawerOut> drawersOf(FeedPaperOut paper) =>
-      showPills && _selectedId == null
+      drawers.length > 1 && _selectedId == null
       ? drawers.where((d) => paper.drawerIds.contains(d.id)).toList()
       : const [];
 

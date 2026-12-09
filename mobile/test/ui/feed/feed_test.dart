@@ -512,13 +512,52 @@ void main() {
   });
 
   group('pills', () {
-    testWidgets('with a single drawer, only + is left', (tester) async {
-      await pumpFeed(tester, FakeFeedRepository(1));
-      expect(find.byType(Pill), findsNothing);
+    testWidgets('without a drawer, All is chosen, then +', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(0), drawers: []);
+
+      final pills = tester.widgetList<Pill>(find.byType(Pill)).toList();
+      expect(pills.map((p) => p.label), ['All']);
+      expect(pills.single.selected, isTrue);
 
       await tester.tap(find.bySemanticsLabel('New drawer'));
       await tester.pumpAndSettle();
       expect(find.text('New drawer screen'), findsOneWidget);
+    });
+
+    testWidgets('with a single drawer, All, its pill, then +', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+
+      final labels = tester
+          .widgetList<Pill>(find.byType(Pill))
+          .map((p) => p.label);
+      expect(labels, ['All', 'Batteries']);
+      expect(find.bySemanticsLabel('New drawer'), findsOneWidget);
+
+      await tester.longPress(find.widgetWithText(Pill, 'Batteries'));
+      await tester.pumpAndSettle();
+      expect(find.text('Prompt of Batteries'), findsOneWidget);
+    });
+
+    testWidgets('deleting one of two drawers leaves All and the other pill', (
+      tester,
+    ) async {
+      final feed = FakeFeedRepository(3);
+      await pumpFeed(tester, feed, drawers: threeDrawers.take(2).toList());
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
+      await tester.pumpAndSettle();
+
+      await tester.longPress(find.widgetWithText(Pill, 'Solar'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Delete drawer'), 100);
+      await tester.tap(find.text('Delete drawer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ButineButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(feed.drawerIds.last, isNull);
+      final pills = tester.widgetList<Pill>(find.byType(Pill)).toList();
+      expect(pills.map((p) => p.label), ['All', 'Batteries']);
+      expect(pills.first.selected, isTrue);
     });
 
     testWidgets('All, one pill per drawer in order, then +', (tester) async {
@@ -885,6 +924,23 @@ void main() {
       expect(top(tester, 'Headline 1'), greaterThan(top(tester, 'Headline 4')));
       expect(find.text('4×'), findsOneWidget);
       expect(find.text('Paper 4'), findsOneWidget);
+    });
+
+    testWidgets('with a single drawer, the cards of All do not name it', (
+      tester,
+    ) async {
+      tallScreen(tester);
+      final feed = FakeFeedRepository(0)
+        ..served = [served(7, lead: true), served(8)];
+      await pumpFeed(tester, feed);
+
+      expect(
+        find.descendant(
+          of: find.byType(PaperCard),
+          matching: find.text('Batteries'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('a big card names its drawers in All', (tester) async {
