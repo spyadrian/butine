@@ -9,7 +9,7 @@ import 'paper_kicker.dart';
 
 /// One paper in full, from the card's data: no network call. Its headline
 /// leads, the original title under it; the title alone until it has one
-/// (design/mockups/article.html).
+/// (design/mockups/paper.html).
 class PaperScreen extends StatelessWidget {
   const PaperScreen({
     super.key,
