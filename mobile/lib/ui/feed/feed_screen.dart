@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/api/butine_api.dart';
 import '../core/components.dart';
+import '../core/drawer_status.dart';
 import '../paper/paper_screen.dart';
 import 'drawer_pills.dart';
 import 'feed_header.dart';
@@ -173,17 +174,17 @@ class _FeedScreenState extends State<FeedScreen> {
     if (vm.error != null) return _networkError(onRetry: vm.refresh);
     if (vm.loading) return const EmptyState.loading();
     if (vm.frozen) {
-      return const EmptyState(
-        icon: Icons.ac_unit,
+      return EmptyState(
+        icon: DrawerStatus.frozen.icon,
         title: 'This drawer is frozen',
         message: 'Your plan includes fewer drawers.',
         neutral: true,
       );
     }
     if (vm.reading) {
-      return const EmptyState(
-        icon: Icons.hourglass_top,
-        title: 'Butine is reading the latest papers…',
+      return EmptyState(
+        icon: DrawerStatus.pending.icon,
+        title: DrawerStatus.pending.label,
         message: 'This page updates by itself.',
       );
     }

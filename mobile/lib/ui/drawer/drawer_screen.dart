@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/api/butine_api.dart';
 import '../core/components.dart';
 import '../core/drawer_icons.dart';
+import '../core/drawer_status.dart';
 import '../feed/paper_card.dart';
 import '../paper/paper_screen.dart';
 import 'drawer_view_model.dart';
@@ -194,14 +195,6 @@ class _DrawerHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final (icon, status) = switch (drawer.status) {
-      DrawerStatus.ready => (Icons.check_circle_outline, 'Ready'),
-      DrawerStatus.pending => (
-        Icons.hourglass_top,
-        'Butine is reading the latest papers…',
-      ),
-      DrawerStatus.frozen => (Icons.ac_unit, 'Frozen'),
-    };
     return Row(
       children: [
         IconTile(
@@ -221,12 +214,16 @@ class _DrawerHead extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
-                    child: Icon(icon, size: 18, color: s.onSurfaceVariant),
+                    child: Icon(
+                      drawer.status.icon,
+                      size: 18,
+                      color: s.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      status,
+                      drawer.status.label,
                       style: TextStyle(fontSize: 15, color: s.onSurfaceVariant),
                     ),
                   ),
