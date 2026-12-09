@@ -4,6 +4,7 @@ import 'package:butine/data/api/butine_api.dart';
 import 'package:butine/data/repositories/feed_repository.dart';
 import 'package:butine/ui/drawer/drawer_screen.dart';
 import 'package:butine/ui/drawer/drawer_view_model.dart';
+import 'package:butine/ui/core/components.dart';
 import 'package:butine/ui/feed/feed_screen.dart';
 import 'package:butine/ui/feed/feed_view_model.dart';
 import 'package:butine/ui/feed/paper_card.dart';
@@ -98,17 +99,24 @@ final threeDrawers = [
 Future<FeedViewModel> pumpFeed(
   WidgetTester tester,
   FeedRepository feed, {
+  DateTime Function()? now,
   DrawerStatus status = DrawerStatus.ready,
   List<DrawerOut>? drawers,
   FakeDeviceStore? store,
   FakeDrawerRepository? repo,
 }) async {
   repo ??= FakeDrawerRepository(drawers: drawers ?? [drawer(status)]);
-  final vm = FeedViewModel(feed, repo, store ?? FakeDeviceStore());
+  final vm = FeedViewModel(
+    feed,
+    repo,
+    store ?? FakeDeviceStore(),
+    now: now ?? DateTime.now,
+  );
   await tester.pumpWidget(
     MaterialApp(
       home: FeedScreen(viewModel: vm),
       routes: {
+        '/settings': (_) => const Text('Settings screen'),
         '/new-drawer': (_) => const Text('New drawer screen'),
         '/drawer': (context) => DrawerScreen(
           viewModel: DrawerViewModel(
@@ -389,14 +397,118 @@ void main() {
     });
   });
 
-  group('pills', () {
-    testWidgets('hidden with a single drawer, + moves to the bar', (
+  group('header', () {
+    testWidgets('shows the date, All and the avatar', (tester) async {
+      await pumpFeed(
+        tester,
+        FakeFeedRepository(1),
+        drawers: threeDrawers,
+        now: () => DateTime(2026, 12, 8, 9),
+      );
+
+      expect(find.text('Tuesday, December 8'), findsOneWidget);
+      expect(find.widgetWithText(Pill, 'All'), findsOneWidget);
+      expect(find.text('All'), findsNWidgets(2)); // the title and its pill
+      expect(find.bySemanticsLabel('Settings'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
+    });
+
+    testWidgets('a pill names the view, All names it back', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1), drawers: threeDrawers);
+
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Solar'), findsNWidgets(2)); // the title and its pill
+      expect(find.text('All'), findsOneWidget); // its pill only
+      expect(
+        tester.getSemantics(find.widgetWithText(Pill, 'Solar')),
+        isSemantics(label: 'Solar', isSelected: true),
+      );
+
+      await tester.tap(find.widgetWithText(Pill, 'All'));
+      await tester.pumpAndSettle();
+      expect(find.text('Solar'), findsOneWidget);
+      expect(find.text('All'), findsNWidgets(2));
+    });
+
+    testWidgets('the chosen pill is brought into view', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final many = [
+        for (var i = 1; i <= 8; i++)
+          drawer(DrawerStatus.ready, id: i, name: 'Drawer number $i'),
+      ];
+      final vm = await pumpFeed(tester, FakeFeedRepository(1), drawers: many);
+      final last = find.widgetWithText(Pill, 'Drawer number 8');
+      expect(tester.getRect(last).right, greaterThan(360));
+
+      await vm.select(8);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(last).left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(last).right, lessThanOrEqualTo(360));
+    });
+
+    testWidgets('the avatar opens the Settings', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+
+      await tester.tap(find.bySemanticsLabel('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings screen'), findsOneWidget);
+    });
+  });
+
+  group('nav bar', () {
+    testWidgets('the feed tab is on, the others are shown disabled', (
       tester,
     ) async {
       await pumpFeed(tester, FakeFeedRepository(1));
-      expect(find.byType(ChoiceChip), findsNothing);
 
-      await tester.tap(find.byTooltip('New drawer'));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Today')),
+        isSemantics(label: 'Today', isButton: true, isSelected: true),
+      );
+      for (final tab in ['Categories', 'Saved', 'Search']) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(tab)),
+          isSemantics(
+            label: tab,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: false,
+          ),
+          reason: tab,
+        );
+      }
+    });
+
+    testWidgets('Categories, Saved and Search go nowhere', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+
+      for (final tab in ['Categories', 'Saved', 'Search', 'Today']) {
+        await tester.tap(find.bySemanticsLabel(tab));
+        await tester.pumpAndSettle();
+        expect(find.byType(FeedScreen), findsOneWidget, reason: tab);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('only on the feed', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+      expect(find.bySemanticsLabel('Saved'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Saved'), findsNothing);
+    });
+  });
+
+  group('pills', () {
+    testWidgets('with a single drawer, only + is left', (tester) async {
+      await pumpFeed(tester, FakeFeedRepository(1));
+      expect(find.byType(Pill), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('New drawer'));
       await tester.pumpAndSettle();
       expect(find.text('New drawer screen'), findsOneWidget);
     });
@@ -405,17 +517,12 @@ void main() {
       await pumpFeed(tester, FakeFeedRepository(1), drawers: threeDrawers);
 
       final labels = tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .map((c) => (c.label as Text).data);
+          .widgetList<Pill>(find.byType(Pill))
+          .map((p) => p.label);
       expect(labels, ['All', 'Batteries', 'Solar', 'Robots']);
       expect(find.text('3 drawers'), findsOneWidget);
 
-      final plus = find.byTooltip('New drawer');
-      expect(
-        find.ancestor(of: plus, matching: find.byType(ActionChip)),
-        findsOneWidget,
-      );
-      await tester.tap(plus);
+      await tester.tap(find.bySemanticsLabel('New drawer'));
       await tester.pumpAndSettle();
       expect(find.text('New drawer screen'), findsOneWidget);
     });
@@ -424,13 +531,13 @@ void main() {
       final feed = FakeFeedRepository(2);
       await pumpFeed(tester, feed, drawers: threeDrawers);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
       expect(feed.drawerIds.last, 2);
       expect(find.text('Prompt of Solar'), findsOneWidget);
       expect(find.text('3 drawers'), findsNothing);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+      await tester.tap(find.widgetWithText(Pill, 'All'));
       await tester.pumpAndSettle();
       expect(feed.drawerIds.last, isNull);
       expect(find.text('3 drawers'), findsOneWidget);
@@ -441,10 +548,10 @@ void main() {
       (tester) async {
         final feed = FakeFeedRepository(3);
         await pumpFeed(tester, feed, drawers: threeDrawers);
-        await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+        await tester.tap(find.widgetWithText(Pill, 'Solar'));
         await tester.pumpAndSettle();
 
-        await tester.longPress(find.widgetWithText(ChoiceChip, 'Solar'));
+        await tester.longPress(find.widgetWithText(Pill, 'Solar'));
         await tester.pumpAndSettle();
         expect(find.text('Prompt of Solar'), findsOneWidget);
 
@@ -454,7 +561,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(FeedScreen), findsOneWidget);
-        expect(find.widgetWithText(ChoiceChip, 'Solar'), findsNothing);
+        expect(find.widgetWithText(Pill, 'Solar'), findsNothing);
         expect(feed.drawerIds.last, isNull);
         expect(find.text('2 drawers'), findsOneWidget);
       },
@@ -480,7 +587,7 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
       expect(
         find.descendant(of: card, matching: find.text('Batteries')),
@@ -539,7 +646,7 @@ void main() {
         ],
       );
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Solar'));
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
       expect(
         find.text('This drawer is frozen. Your plan includes fewer drawers.'),
@@ -571,12 +678,21 @@ void main() {
     ) async {
       final feed = FakeFeedRepository(70);
       await pumpFeed(tester, feed);
+      final list = find.byType(Scrollable).last; // not the pills' row
 
-      await tester.scrollUntilVisible(find.text('Paper 69'), 500);
+      await tester.scrollUntilVisible(
+        find.text('Paper 69'),
+        500,
+        scrollable: list,
+      );
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 50]);
 
-      await tester.scrollUntilVisible(find.text("That's all for now"), 500);
+      await tester.scrollUntilVisible(
+        find.text("That's all for now"),
+        500,
+        scrollable: list,
+      );
       expect(feed.offsets, [0, 50]);
     });
 
