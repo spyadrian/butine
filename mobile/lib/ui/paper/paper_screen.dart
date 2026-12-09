@@ -5,8 +5,10 @@ import '../../data/api/butine_api.dart';
 import '../core/components.dart';
 import '../core/drawer_icons.dart';
 import '../core/theme.dart';
+import 'paper_kicker.dart';
 
-/// One paper in full, from the card's data: no network call
+/// One paper in full, from the card's data: no network call. Its headline
+/// leads, the original title under it; the title alone until it has one
 /// (design/mockups/paper.html).
 class PaperScreen extends StatelessWidget {
   const PaperScreen({
@@ -31,6 +33,8 @@ class PaperScreen extends StatelessWidget {
     final ui = theme.textTheme.bodyMedium!;
     final meta = ui.copyWith(fontSize: 13, color: s.onSurfaceVariant);
     final date = paper.publishedAt.asString ?? paper.fetchedAt;
+    final kicker = paperKicker(paper);
+    final headline = paper.headline.asString;
     return Scaffold(
       backgroundColor: s.surface,
       body: SafeArea(
@@ -61,8 +65,9 @@ class PaperScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+            if (kicker != null) ...[Kicker(kicker), const SizedBox(height: 8)],
             Text(
-              paper.title,
+              headline ?? paper.title,
               style: ui.copyWith(
                 fontFamily: paperFontFamily,
                 fontWeight: FontWeight.w600,
@@ -72,6 +77,18 @@ class PaperScreen extends StatelessWidget {
                 color: s.onSurface,
               ),
             ),
+            if (headline != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                paper.title,
+                style: ui.copyWith(
+                  fontFamily: paperFontFamily,
+                  fontSize: 15,
+                  height: 1.4,
+                  color: s.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Text(paper.authors.join(', '), style: meta),
             const SizedBox(height: 6),
