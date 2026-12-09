@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../feed/feed_test.dart'
     show FakeFeedRepository, drawer, paper, pumpFeed;
+import '../feed/paper_card_test.dart' show paperWith;
 
 const longAbstract =
     'Running large language models on edge devices is limited less by '
@@ -108,6 +109,47 @@ void main() {
     expect(find.text('Solar'), findsOneWidget);
     expect(find.text('ABSTRACT'), findsOneWidget);
     expect(find.text(longAbstract), findsOneWidget);
+  });
+
+  testWidgets('the headline in large, the original title under it', (
+    tester,
+  ) async {
+    await pumpPaper(tester, paperWith(headline: 'Runs an LLM on an FPGA'));
+
+    final headline = tester.getRect(find.text('Runs an LLM on an FPGA'));
+    final title = tester.getRect(find.text('Paper 0'));
+    expect(title.top, greaterThan(headline.bottom));
+    TextStyle style(String t) => tester.widget<Text>(find.text(t)).style!;
+    expect(
+      style('Runs an LLM on an FPGA').fontSize!,
+      greaterThan(style('Paper 0').fontSize!),
+    );
+  });
+
+  testWidgets('without a headline, the title alone, in large', (tester) async {
+    await pumpPaper(tester, paperWith());
+
+    expect(find.text('Paper 0'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('Paper 0')).style!.fontSize, 28);
+  });
+
+  testWidgets('the kicker sits above the headline', (tester) async {
+    await pumpPaper(
+      tester,
+      paperWith(headline: 'Runs an LLM on an FPGA', affiliation: 'ETH Zürich'),
+    );
+
+    final kicker = tester.getRect(find.text('ETH ZÜRICH · CS.LG'));
+    final headline = tester.getRect(find.text('Runs an LLM on an FPGA'));
+    expect(kicker.bottom, lessThanOrEqualTo(headline.top));
+  });
+
+  testWidgets('without affiliation nor category, there is no kicker', (
+    tester,
+  ) async {
+    await pumpPaper(tester, paperWith(primaryCategory: ''));
+
+    expect(find.byType(Kicker), findsNothing);
   });
 
   testWidgets('the title and abstract are set in Literata', (tester) async {

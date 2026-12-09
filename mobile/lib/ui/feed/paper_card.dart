@@ -4,8 +4,10 @@ import '../../data/api/butine_api.dart';
 import '../core/components.dart';
 import '../core/relative_date.dart';
 import '../core/theme.dart';
+import '../paper/paper_kicker.dart';
 
-/// A paper of a list: its title, then how long ago it came out.
+/// A paper of a list: its kicker, its headline (the title until it has
+/// one), then how long ago it came out.
 /// The feed and a drawer's « Latest papers » both use it.
 class PaperCard extends StatelessWidget {
   const PaperCard({super.key, required this.paper, this.now, this.onTap});
@@ -23,13 +25,15 @@ class PaperCard extends StatelessWidget {
     final theme = Theme.of(context);
     // Some papers have no publication date: fall back to when Butine read them.
     final date = paper.publishedAt.asString ?? paper.fetchedAt;
+    final kicker = paperKicker(paper);
     return ButineCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (kicker != null) ...[Kicker(kicker), const SizedBox(height: 5)],
           Text(
-            paper.title,
+            paper.headline.asString ?? paper.title,
             style: TextStyle(
               fontFamily: paperFontFamily,
               fontSize: 17,
