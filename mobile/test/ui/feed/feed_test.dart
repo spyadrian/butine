@@ -117,6 +117,7 @@ Future<FeedViewModel> pumpFeed(
         '/drawer': (context) => DrawerScreen(
           viewModel: DrawerViewModel(
             repo!,
+            feed,
             ModalRoute.of(context)!.settings.arguments! as DrawerOut,
           ),
         ),
@@ -435,9 +436,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Prompt of Solar'), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
+        await tester.scrollUntilVisible(find.text('Delete drawer'), 100);
+        await tester.tap(find.text('Delete drawer'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.tap(find.widgetWithText(ButineButton, 'Delete'));
         await tester.pumpAndSettle();
 
         expect(find.byType(FeedScreen), findsOneWidget);
