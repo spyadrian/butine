@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/api/butine_api.dart';
+import '../core/components.dart';
 import '../paper/paper_screen.dart';
 import 'drawer_pills.dart';
 import 'feed_view_model.dart';
@@ -71,8 +72,9 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _list(BuildContext context) {
-    // Under the pills, scrolling away with the papers: what is being shown.
-    final header = vm.showPills ? 1 : 0;
+    final papers = vm.papers;
+    // A feed with no paper shows its state in place of the list.
+    final state = papers.isEmpty ? _emptyState() : null;
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         // Near the bottom; a failed page waits for Retry.
@@ -83,27 +85,83 @@ class _FeedScreenState extends State<FeedScreen> {
       },
       child: RefreshIndicator(
         onRefresh: vm.refresh,
-        child: ListView.separated(
+        child: CustomScrollView(
           // Pull to refresh works even when the list is short or empty.
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: header + vm.papers.length + 1,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (context, i) {
-            if (i < header) return _header(context);
-            i -= header;
-            return i < vm.papers.length
-                ? PaperCard(
-                    paper: vm.papers[i],
-                    drawers: vm.drawersOf(vm.papers[i]),
-                    isNew: vm.isNew(vm.papers[i]),
-                    onTap: () => _open(context, vm.papers[i]),
-                  )
-                : _footer(context);
-          },
+          slivers: [
+            // Under the pills, scrolling away with the papers.
+            if (vm.showPills) SliverToBoxAdapter(child: _header(context)),
+            if (state != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(padding: _side, child: state),
+              )
+            else ...[
+              SliverPadding(
+                padding: _side.add(const EdgeInsets.only(top: 8)),
+                sliver: SliverList.separated(
+                  itemCount: papers.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 16),
+                  itemBuilder: (context, i) => PaperCard(
+                    paper: papers[i],
+                    now: vm.now(),
+                    onTap: () => _open(context, papers[i]),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: _side.add(const EdgeInsets.only(top: 16, bottom: 24)),
+                sliver: SliverToBoxAdapter(child: _footer(context)),
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
+
+  /// The mockups' side margin.
+  static const _side = EdgeInsets.symmetric(horizontal: 20);
+
+  /// Why the feed has no paper: loading, failed, or nothing to show yet.
+  Widget _emptyState() {
+    if (vm.error != null) return _networkError(onRetry: vm.refresh);
+    if (vm.loading) return const EmptyState.loading();
+    if (vm.frozen) {
+      return const EmptyState(
+        icon: Icons.ac_unit,
+        title: 'This drawer is frozen',
+        message: 'Your plan includes fewer drawers.',
+        neutral: true,
+      );
+    }
+    if (vm.reading) {
+      return const EmptyState(
+        icon: Icons.hourglass_top,
+        title: 'Butine is reading the latest papers…',
+        message: 'This page updates by itself.',
+      );
+    }
+    return const EmptyState(
+      icon: Icons.inbox_outlined,
+      title: 'No papers yet',
+      message: 'New papers arrive every morning.',
+      neutral: true,
+    );
+  }
+
+  Widget _networkError({required VoidCallback onRetry}) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const MessageBanner.error(
+        text: 'Could not reach Butine. Check your connection and try again.',
+        icon: Icons.wifi_off,
+      ),
+      const SizedBox(height: 12),
+      ButineButton.secondary(label: 'Retry', onPressed: onRetry),
+    ],
+  );
 
   /// Back to All once the drawer is deleted: its pill and papers are gone.
   Future<void> _openDrawer(BuildContext context, DrawerOut drawer) async {
@@ -136,52 +194,28 @@ class _FeedScreenState extends State<FeedScreen> {
 
   /// Below the last paper: what comes next, or why nothing does.
   Widget _footer(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final muted = theme.textTheme.bodyMedium!.copyWith(
-      color: colors.onSurfaceVariant,
-    );
-    final Widget child;
-    if (vm.error != null) {
-      child = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (vm.error != null) return _networkError(onRetry: vm.loadMore);
+    if (vm.loading) {
+      return const Padding(
+        padding: EdgeInsets.all(8),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!vm.done) return const SizedBox(height: 48);
+    final meta = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            color: colors.errorContainer,
-            child: Text(
-              'Could not reach Butine. Check your connection and try again.',
-              style: TextStyle(color: colors.onErrorContainer),
-            ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: vm.papers.isEmpty ? vm.refresh : vm.loadMore,
-            child: const Text('Retry'),
+          Icon(Icons.done_all, size: 20, color: meta),
+          const SizedBox(width: 4),
+          Text(
+            "That's all for now",
+            style: TextStyle(fontSize: 14, color: meta),
           ),
         ],
-      );
-    } else if (vm.loading) {
-      child = const Center(child: CircularProgressIndicator());
-    } else if (vm.papers.isEmpty) {
-      child = Text(
-        vm.frozen
-            ? 'This drawer is frozen. Your plan includes fewer drawers.'
-            : vm.reading
-            ? 'Butine is reading the latest papers…'
-            : 'No papers yet',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.bodyLarge,
-      );
-    } else if (vm.done) {
-      child = Text(
-        "That's all for now",
-        textAlign: TextAlign.center,
-        style: muted,
-      );
-    } else {
-      return const SizedBox(height: 48);
-    }
-    return Padding(padding: const EdgeInsets.all(24), child: child);
+      ),
+    );
   }
 }
