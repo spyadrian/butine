@@ -66,7 +66,8 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// One choice among a few, side by side on a card; the chosen one in the accent.
+/// One choice among a few, side by side on a card; the chosen one in the
+/// selected colour.
 class _Segmented<T> extends StatelessWidget {
   const _Segmented({
     required this.selected,

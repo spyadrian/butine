@@ -145,7 +145,7 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('the selected pill is the accent of the mockups: anthracite '
+    testWidgets('the selected pill is the selected colour: anthracite '
         'on light, off-white on dark', (tester) async {
       for (final (theme, background, foreground) in [
         (lightTheme, ButineColors.anthracite, ButineColors.offwhite),

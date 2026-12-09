@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// A rounded 36-high choice: a card with a thin border, or the accent when
+/// A rounded 36-high choice: a card with a thin border, or the selected colour when
 /// [selected]. Without [onPressed] it is disabled.
 class Pill extends StatelessWidget {
   const Pill({

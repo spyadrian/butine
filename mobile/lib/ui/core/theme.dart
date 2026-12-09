@@ -41,15 +41,15 @@ final lightTheme = _theme(
   line: ButineColors.line,
   text: ButineColors.anthracite,
   metadata: ButineColors.greyLight,
-  // Honey fails as text on the light background, so accents stay anthracite.
+  // Honey fails as text on the light background, so the primary stays anthracite.
   primary: ButineColors.anthracite,
   onPrimary: ButineColors.offwhite,
   // Honey is 1.8:1 on the light background: deep honey, large text or graphics only.
   highlight: ButineColors.honeyDeep,
   tagTint: ButineColors.honeyTint,
   tagText: ButineColors.honeyText,
-  accent: ButineColors.anthracite,
-  onAccent: ButineColors.offwhite,
+  selected: ButineColors.anthracite,
+  onSelected: ButineColors.offwhite,
   error: ButineColors.error,
   onError: ButineColors.offwhite,
   errorTint: ButineColors.errorTint,
@@ -67,8 +67,8 @@ final darkTheme = _theme(
   highlight: ButineColors.honey,
   tagTint: ButineColors.honeyTintDark,
   tagText: ButineColors.honey,
-  accent: ButineColors.offwhite,
-  onAccent: ButineColors.night,
+  selected: ButineColors.offwhite,
+  onSelected: ButineColors.night,
   error: ButineColors.errorDark,
   onError: ButineColors.night,
   errorTint: ButineColors.errorTintDark,
@@ -86,8 +86,8 @@ ThemeData _theme(
   required Color highlight,
   required Color tagTint,
   required Color tagText,
-  required Color accent,
-  required Color onAccent,
+  required Color selected,
+  required Color onSelected,
   required Color error,
   required Color onError,
   required Color errorTint,
@@ -116,9 +116,10 @@ ThemeData _theme(
         // Drawer tag on a paper: honey tint.
         tertiaryContainer: tagTint,
         onTertiaryContainer: tagText,
-        // Accent of the mockups: selected pill, chosen icon, avatar.
-        inverseSurface: accent,
-        onInverseSurface: onAccent,
+        // Selected (the mockups' --accent, not honey): selected pill, chosen
+        // icon, avatar.
+        inverseSurface: selected,
+        onInverseSurface: onSelected,
         error: error,
         onError: onError,
         errorContainer: errorTint,

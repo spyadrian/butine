@@ -174,7 +174,8 @@ class _NewDrawerScreenState extends State<NewDrawerScreen> {
   }
 }
 
-/// The closed set of drawer icons, six to a row; the chosen one in the accent.
+/// The closed set of drawer icons, six to a row; the chosen one in the
+/// selected colour.
 class _IconGrid extends StatelessWidget {
   const _IconGrid({required this.selected, required this.onSelected});
 
