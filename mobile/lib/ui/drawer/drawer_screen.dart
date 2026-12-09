@@ -73,7 +73,9 @@ class DrawerScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const _Footnote('Its papers leave your feed.'),
+              // A frozen drawer has no papers in the feed to lose.
+              if (d.status != DrawerStatus.frozen)
+                const _Footnote('Its papers leave your feed.'),
             ]),
           ),
         ),

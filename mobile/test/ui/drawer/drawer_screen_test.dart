@@ -176,6 +176,7 @@ void main() {
     expect(find.byType(PaperCard), findsNothing);
     expect(feed.drawerIds, isEmpty);
     expect(find.text('Delete drawer'), findsOneWidget);
+    expect(find.text('Its papers leave your feed.'), findsNothing);
   });
 
   testWidgets('a ready drawer with no match yet says so', (tester) async {
