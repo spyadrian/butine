@@ -375,6 +375,7 @@ class ApiClient {
     required int drawerId,
     int? limit,
     int? offset,
+    String? asOf,
     String? xUserId,
   }) async {
     if (const {
@@ -392,6 +393,7 @@ class ApiClient {
     final _query = _httpQuery(<String, Object?>{
       if (limit != null) "limit": limit,
       if (offset != null) "offset": offset,
+      if (asOf != null) "as_of": asOf,
     });
     if (_query.isNotEmpty) {
       _url = _url.replace(
@@ -438,6 +440,7 @@ class ApiClient {
     HttpRequestOptions? options,
     int? limit,
     int? offset,
+    String? asOf,
     String? xUserId,
   }) async {
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
@@ -445,6 +448,7 @@ class ApiClient {
     final _query = _httpQuery(<String, Object?>{
       if (limit != null) "limit": limit,
       if (offset != null) "offset": offset,
+      if (asOf != null) "as_of": asOf,
     });
     if (_query.isNotEmpty) {
       _url = _url.replace(

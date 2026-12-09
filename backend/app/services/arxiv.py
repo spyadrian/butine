@@ -1,4 +1,5 @@
-"""arXiv's search API (export.arxiv.org/api/query): its Atom answers, read into paper entries."""
+"""arXiv: its search API (export.arxiv.org/api/query) read into paper entries, and the HTML
+version of a paper (arxiv.org/html) read into its text."""
 
 import html
 import re
@@ -7,6 +8,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from html.parser import HTMLParser
 
 import httpx2
 
@@ -15,6 +17,11 @@ from app.services.latex import latex_to_unicode
 API_URL = "https://export.arxiv.org/api/query"
 # arXiv's terms: one request every three seconds, on a single connection.
 REQUEST_INTERVAL_SECONDS = 3.0
+# A top pick's text: the first version's HTML (LaTeXML), 404 when arXiv has none.
+HTML_HOST = "arxiv.org"
+HTML_URL = "https://arxiv.org/html/{id}v1"
+# arxiv.org/robots.txt asks robots for a Crawl-delay of 15 seconds.
+HTML_REQUEST_INTERVAL_SECONDS = 15.0
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 ARXIV = "{http://arxiv.org/schemas/atom}"
@@ -99,8 +106,53 @@ def parse_atom(content: bytes) -> Page:
     return Page(entries=[e for e in entries if e is not None], total=int(total or 0))
 
 
+class _LatexmlVisibleText(HTMLParser):
+    """The visible text of a LaTeXML page: no head, scripts, styles or TeX annotations."""
+
+    SKIPPED = {"head", "script", "style", "annotation", "annotation-xml"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.chunks: list[str] = []
+        self._skipping = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIPPED:
+            self._skipping += 1
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIPPED and self._skipping:
+            self._skipping -= 1
+
+    def handle_data(self, data):
+        if not self._skipping:
+            self.chunks.append(data)
+
+
+def read_full_text(client: httpx2.Client, external_id: str) -> str | None:
+    """The text of a paper's first version on arxiv.org/html, kept in memory only (ADR 0016).
+
+    None when arXiv has no HTML version of it (404: no TeX source, or its conversion failed).
+    """
+    arxiv_id = external_id.removeprefix("arxiv:")
+    try:
+        response = client.get(HTML_URL.format(id=arxiv_id))
+    except httpx2.HTTPError as e:
+        raise ArxivError(f"HTML version of {arxiv_id}: {e}") from e
+    if response.status_code == 404:
+        return None
+    if response.status_code != 200:
+        raise ArxivError(f"HTML version of {arxiv_id}: HTTP {response.status_code}")
+    parser = _LatexmlVisibleText()
+    parser.feed(response.text)
+    parser.close()
+    return " ".join(" ".join(parser.chunks).split())
+
+
 class ThrottledTransport(httpx2.BaseTransport):
-    """Wait REQUEST_INTERVAL_SECONDS after the last answer before sending a request."""
+    """Wait REQUEST_INTERVAL_SECONDS after the last answer before sending a request, and
+    HTML_REQUEST_INTERVAL_SECONDS after the last answer from arxiv.org/html before reading
+    another HTML version."""
 
     def __init__(
         self,
@@ -110,16 +162,23 @@ class ThrottledTransport(httpx2.BaseTransport):
     ):
         self._transport, self._clock, self._sleep = transport, clock, sleep
         self._last: float | None = None
+        self._last_html: float | None = None
 
     def handle_request(self, request: httpx2.Request) -> httpx2.Response:
-        if self._last is not None:
-            wait = self._last + REQUEST_INTERVAL_SECONDS - self._clock()
+        html = request.url.host == HTML_HOST and request.url.path.startswith("/html/")
+        ready_at = [self._last + REQUEST_INTERVAL_SECONDS] if self._last is not None else []
+        if html and self._last_html is not None:
+            ready_at.append(self._last_html + HTML_REQUEST_INTERVAL_SECONDS)
+        if ready_at:
+            wait = max(ready_at) - self._clock()
             if wait > 0:
                 self._sleep(wait)
         try:
             return self._transport.handle_request(request)
         finally:
             self._last = self._clock()
+            if html:
+                self._last_html = self._last
 
     def close(self) -> None:
         self._transport.close()

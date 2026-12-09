@@ -326,6 +326,16 @@
             }
           },
           {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "As Of"
+            }
+          },
+          {
             "name": "x-user-id",
             "in": "header",
             "required": false,
@@ -390,6 +400,16 @@
               "minimum": 0,
               "default": 0,
               "title": "Offset"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "As Of"
             }
           },
           {
@@ -468,6 +488,18 @@
           "pending_embeddings": {
             "type": "integer",
             "title": "Pending Embeddings"
+          },
+          "headlines_written": {
+            "type": "integer",
+            "title": "Headlines Written"
+          },
+          "pending_headlines": {
+            "type": "integer",
+            "title": "Pending Headlines"
+          },
+          "top_picks_read": {
+            "type": "integer",
+            "title": "Top Picks Read"
           }
         },
         "type": "object",
@@ -479,7 +511,10 @@
           "errors",
           "purged",
           "embedded_papers",
-          "pending_embeddings"
+          "pending_embeddings",
+          "headlines_written",
+          "pending_headlines",
+          "top_picks_read"
         ],
         "title": "CycleOut"
       },
@@ -627,6 +662,17 @@
             "type": "string",
             "title": "Source"
           },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
           "score": {
             "type": "number",
             "title": "Score"
@@ -637,6 +683,32 @@
             },
             "type": "array",
             "title": "Drawer Ids"
+          },
+          "top_pick": {
+            "type": "boolean",
+            "title": "Top Pick"
+          },
+          "lead": {
+            "type": "boolean",
+            "title": "Lead"
+          },
+          "key_figures": {
+            "items": {
+              "$ref": "#/components/schemas/KeyFigureOut"
+            },
+            "type": "array",
+            "title": "Key Figures"
+          },
+          "has_code": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Code"
           }
         },
         "type": "object",
@@ -652,8 +724,13 @@
           "published_at",
           "fetched_at",
           "source",
+          "headline",
           "score",
-          "drawer_ids"
+          "drawer_ids",
+          "top_pick",
+          "lead",
+          "key_figures",
+          "has_code"
         ],
         "title": "FeedPaperOut"
       },
@@ -669,6 +746,24 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "KeyFigureOut": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "KeyFigureOut"
       },
       "PaperOut": {
         "properties": {

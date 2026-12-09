@@ -1,6 +1,6 @@
 import math
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import delete, func, select
@@ -83,14 +83,14 @@ def titles(rows):
 
 def test_threshold_keeps_papers_just_above(session, user, source):
     drawer = add_drawer(session, user)
-    add_paper(session, source, 1, vector(0.85))
-    add_paper(session, source, 2, vector(0.83))
+    add_paper(session, source, 1, vector(0.82))
+    add_paper(session, source, 2, vector(0.80))
 
     (paper,) = matches(session, user, drawer.id)
 
     assert paper["title"] == "Paper 1"
     assert paper["source"] == "CS"
-    assert paper["score"] == pytest.approx(0.85, abs=1e-4)
+    assert paper["score"] == pytest.approx(0.82, abs=1e-4)
     assert paper["drawer_ids"] == [drawer.id]
 
 
@@ -226,3 +226,108 @@ def test_rematch_follows_a_lowered_threshold(session, user, source, monkeypatch)
     monkeypatch.setattr(match, "MATCH_THRESHOLD", 0.79)
     assert rematch(session) == 2
     assert titles(matches(session, user, drawer.id)) == ["Paper 2", "Paper 1"]
+
+
+def test_a_match_at_the_top_pick_threshold_is_a_top_pick(session, user, source):
+    drawer = add_drawer(session, user)
+    add_paper(session, source, 1, vector(0.87), day=25)
+    add_paper(session, source, 2, vector(0.84), day=24)
+
+    top, other = matches(session, user, drawer.id)
+
+    assert (top["title"], top["top_pick"]) == ("Paper 1", True)
+    assert (other["title"], other["top_pick"]) == ("Paper 2", False)
+
+
+def top_picks(rows):
+    return {row["title"]: row["top_pick"] for row in rows}
+
+
+def test_all_counts_a_top_pick_of_any_drawer_one_drawer_only_its_own(session, user, source):
+    first = add_drawer(session, user)
+    second = add_drawer(session, user, at(40))
+    add_paper(session, source, 1, at(5))  # first: cos 5° ≈ 0.996, second: cos 35° ≈ 0.819
+
+    assert top_picks(matches(session, user)) == {"Paper 1": True}
+    assert top_picks(matches(session, user, first.id)) == {"Paper 1": True}
+    assert top_picks(matches(session, user, second.id)) == {"Paper 1": False}
+
+
+def test_a_frozen_drawer_makes_no_top_pick(session, user, source):
+    add_drawer(session, user, at(35))
+    add_drawer(session, user, at(35))
+    add_drawer(session, user)  # frozen on Free, the only one close enough for a top pick
+    add_paper(session, source, 1, at(0))  # active drawers: cos 35° ≈ 0.819
+
+    assert top_picks(matches(session, user)) == {"Paper 1": False}
+
+
+def test_a_changed_top_pick_threshold_applies_at_once(session, user, source, monkeypatch):
+    drawer = add_drawer(session, user)
+    add_paper(session, source, 1, vector(0.87))
+    add_paper(session, source, 2, vector(0.84))
+
+    monkeypatch.setattr(match, "TOP_PICK_THRESHOLD", 0.9)
+    assert top_picks(matches(session, user, drawer.id)) == {"Paper 1": False, "Paper 2": False}
+    monkeypatch.setattr(match, "TOP_PICK_THRESHOLD", 0.83)
+    assert top_picks(matches(session, user, drawer.id)) == {"Paper 1": True, "Paper 2": True}
+
+
+NOW = datetime(2026, 10, 26, 12, tzinfo=UTC)
+
+
+def add_paper_at(session, source, number, similarity, published_at):
+    paper = add_paper(session, source, number, vector(similarity))
+    paper.published_at = published_at
+    session.flush()
+    return paper
+
+
+def leads(rows):
+    return [(row["title"], row["lead"]) for row in rows]
+
+
+def test_todays_top_picks_lead_the_feed_newest_first(session, user, source):
+    drawer = add_drawer(session, user)
+    add_paper_at(session, source, 1, 0.84, NOW - timedelta(hours=1))
+    add_paper_at(session, source, 2, 0.9, NOW - timedelta(hours=20))
+    add_paper_at(session, source, 3, 0.9, NOW - timedelta(hours=10))
+    add_paper_at(session, source, 4, 0.9, NOW - timedelta(hours=25))  # a top pick, too old
+    add_paper_at(session, source, 5, 0.84, NOW - timedelta(hours=30))
+
+    expected = [
+        ("Paper 3", True),
+        ("Paper 2", True),
+        ("Paper 1", False),
+        ("Paper 4", False),
+        ("Paper 5", False),
+    ]
+    assert leads(matches(session, user, drawer.id, as_of=NOW)) == expected
+    assert leads(matches(session, user, as_of=NOW)) == expected
+    assert matches(session, user, as_of=NOW)[3]["top_pick"] is True
+
+
+def test_a_top_pick_of_exactly_24_hours_no_longer_leads(session, user, source):
+    drawer = add_drawer(session, user)
+    add_paper_at(session, source, 1, 0.9, NOW - timedelta(hours=24))
+    add_paper_at(session, source, 2, 0.84, NOW - timedelta(hours=2))
+
+    assert leads(matches(session, user, drawer.id, as_of=NOW)) == [
+        ("Paper 2", False),
+        ("Paper 1", False),
+    ]
+
+
+def test_pages_of_one_read_neither_repeat_nor_skip_as_a_top_pick_ages(session, user, source):
+    drawer = add_drawer(session, user)
+    add_paper_at(session, source, 1, 0.9, NOW - timedelta(hours=23))  # leads until NOW + 1h
+    for number in range(2, 6):
+        add_paper_at(session, source, number, 0.84, NOW - timedelta(hours=number))
+
+    first = matches(session, user, drawer.id, limit=2, as_of=NOW)
+    # Two hours later the top pick has left the lead, but the read keeps its `as_of`.
+    rest = matches(session, user, drawer.id, limit=10, offset=2, as_of=NOW)
+
+    assert titles(first + rest) == ["Paper 1", "Paper 2", "Paper 3", "Paper 4", "Paper 5"]
+    later = matches(session, user, drawer.id, as_of=NOW + timedelta(hours=2))
+    assert titles(later) == ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 1"]

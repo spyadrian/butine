@@ -3,8 +3,17 @@ from datetime import datetime
 from enum import StrEnum
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    SmallInteger,
+    String,
+    Text,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 EMBEDDING_DIM = 384  # granite-embedding-small-english-r2, see docs/adr/0005
@@ -52,12 +61,25 @@ class Paper(Base):
     # "cs.AR"; received by RSS: its first category, or empty (ADR 0015).
     primary_category: Mapped[str] = mapped_column(String(50), server_default="")
     comment: Mapped[str | None] = mapped_column(Text)  # the authors', "12 pages, 4 figures"
-    affiliation: Mapped[str | None] = mapped_column(Text)  # the first author's, rarely given
+    affiliation: Mapped[str | None] = mapped_column(Text)  # first author's; a top pick's text wins
     link: Mapped[str] = mapped_column(String(2000))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When Butine first received it, never reset (New, purge, date fallback).
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # NULL until the worker embeds it
+    # One sentence written by the LLM once the paper has a match, shared by every user.
+    headline: Mapped[str | None] = mapped_column(Text)
+    # Answers off format the LLM gave for its headline: at paper_queue.OFF_FORMAT_LIMIT, the
+    # paper leaves the queue.
+    headline_rejections: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    # What reading a top pick in full left (ADR 0016); its text is never stored.
+    # When it was read: once, even without an HTML version.
+    top_pick_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # [{"value": "93.4%", "label": "top-1 accuracy"}], at most two; [] without a telling number.
+    key_figures: Mapped[list[dict] | None] = mapped_column(JSONB)
+    has_code: Mapped[bool | None]  # a link to its code: yes, no, or unknown (None)
+    # The same for reading it as a top pick.
+    top_pick_rejections: Mapped[int] = mapped_column(SmallInteger, server_default="0")
 
 
 # A paper as the API shows it, and the order every list of papers uses.
@@ -92,6 +114,9 @@ class FetchCycle(Base):
     purged: Mapped[int]
     embedded_papers: Mapped[int]
     pending_embeddings: Mapped[int]  # papers still without embedding at the end of the cycle
+    headlines_written: Mapped[int]
+    pending_headlines: Mapped[int]  # papers still waiting for a headline at the end
+    top_picks_read: Mapped[int]  # in full, or from the abstract alone (ADR 0016)
 
 
 class User(Base):

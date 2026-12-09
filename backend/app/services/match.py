@@ -3,14 +3,14 @@
 The worker records the matches when it embeds a paper or a drawer; the Feed only reads them.
 """
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import ColumnElement, delete, exists, func, select, true
-from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
+from sqlalchemy import ColumnElement, cast, delete, exists, func, literal, select, true
+from sqlalchemy.dialects.postgresql import JSONB, aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
-from app.config import BACKFILL_DAYS, MATCH_THRESHOLD
+from app.config import BACKFILL_DAYS, MATCH_THRESHOLD, TOP_PICK_THRESHOLD
 from app.models import NEWEST_FIRST, PAPER_COLUMNS, Drawer, Match, Paper, Source, User
 from app.services.plan import active_drawers
 
@@ -67,12 +67,31 @@ def rematch(session: Session) -> int:
     return session.scalar(select(func.count()).select_from(Match))
 
 
-def matches(session: Session, user: User, drawer_id: int | None = None, limit=50, offset=0):
-    """The Feed: the matches of the user's active drawers (All), or of one drawer, newest first.
+LEAD_HOURS = 24  # a top pick submitted this recently leads the feed
 
-    Each row has the paper columns, `score` (the best among the drawers) and `drawer_ids`.
+
+def matches(
+    session: Session,
+    user: User,
+    drawer_id: int | None = None,
+    limit=50,
+    offset=0,
+    as_of: datetime | None = None,
+):
+    """The Feed: the matches of the user's active drawers (All), or of one drawer.
+
+    Each row has the paper columns, its `headline` (None until written), its `key_figures`
+    ([] until read in full) and `has_code` (None until read, or unknown), `score` (the best
+    among the drawers), `drawer_ids`, `top_pick`: whether that best score reaches
+    TOP_PICK_THRESHOLD, so in All a top pick of any active drawer, and in one drawer a top
+    pick of that drawer; and `lead`: a top pick submitted less than LEAD_HOURS before `as_of`
+    (now when None).
+    The lead papers come first, then all the others, each part newest first. Pass the same
+    `as_of` for every page of one read: a paper leaving the lead between two pages would
+    otherwise be skipped.
     None when `drawer_id` is not one of the user's drawers; [] when it is frozen.
     """
+    as_of = as_of or datetime.now(UTC)
     drawers = Drawer.user_id == user.id
     if drawer_id is not None:
         drawers &= Drawer.id == drawer_id
@@ -81,11 +100,19 @@ def matches(session: Session, user: User, drawer_id: int | None = None, limit=50
     drawers &= Drawer.id.in_(active_drawers(user))
     published = func.coalesce(Paper.published_at, Paper.fetched_at)
     since = Drawer.created_at - timedelta(days=BACKFILL_DAYS)
+    # Read here, not recorded: a changed threshold applies at once.
+    top_pick = func.max(Match.score) >= TOP_PICK_THRESHOLD
+    lead = top_pick & (published > as_of - timedelta(hours=LEAD_HOURS))
     query = (
         select(
             *PAPER_COLUMNS,
+            Paper.headline,
+            func.coalesce(Paper.key_figures, cast(literal("[]"), JSONB)).label("key_figures"),
+            Paper.has_code,
             func.max(Match.score).label("score"),
             func.array_agg(aggregate_order_by(Drawer.id, Drawer.id)).label("drawer_ids"),
+            top_pick.label("top_pick"),
+            lead.label("lead"),
         )
         .select_from(Match)
         .join(Drawer, (Drawer.id == Match.drawer_id) & drawers)
@@ -94,7 +121,7 @@ def matches(session: Session, user: User, drawer_id: int | None = None, limit=50
         # A threshold raised since the matches were recorded applies at once.
         .where(Match.score >= MATCH_THRESHOLD, published >= since)
         .group_by(Paper.id, Source.id)
-        .order_by(*NEWEST_FIRST)
+        .order_by(lead.desc(), *NEWEST_FIRST)
         .limit(limit)
         .offset(offset)
     )

@@ -4,8 +4,8 @@ class PaperOutPublishedAt {
   PaperOutPublishedAt._(this._json, this.hasString, this.hasNull);
 
   factory PaperOutPublishedAt.fromJson(Object? json) {
-    final hasString = _matches9(json);
-    final hasNull = _matches10(json);
+    final hasString = _matches13(json);
+    final hasNull = _matches14(json);
     if (!(hasString || hasNull)) {
       throw const FormatException("No matching PaperOutPublishedAt variant.");
     }
@@ -37,8 +37,8 @@ class PaperOutPublishedAt {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches9(Object? value) => ((value is String));
-bool _matches10(Object? value) => ((value == null));
+bool _matches13(Object? value) => ((value is String));
+bool _matches14(Object? value) => ((value == null));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

@@ -47,7 +47,7 @@ Un match mis en avant parce que le paper est particulièrement proche du prompt.
 _Avoid_ : coup de cœur, favori, best match
 
 **Key figure** :
-Un chiffre marquant d'un top pick, avec un libellé court, que Butine relève en lisant le paper en entier.
+Un chiffre marquant d'un top pick, avec un libellé court, que Butine relève en lisant le paper en entier ; quand la lecture du texte complet est désactivée, il vient de l'abstract seul (ADR 0016).
 _Avoid_ : stat, highlight, chiffre clé
 
 **Top pick threshold** :
@@ -63,6 +63,10 @@ _Avoid_ : rattrapage
 **Feed** :
 Les matches d'un utilisateur, lus dans All ou drawer par drawer.
 _Avoid_ : feed global, feed par prompt
+
+**Lead** :
+La section qui ouvre le feed : les top picks soumis depuis moins de 24 heures, du plus récent au plus ancien ; elle disparaît quand elle est vide.
+_Avoid_ : à la une, top picks du jour, en-tête
 
 **All** :
 La vue du feed qui réunit les matches de tous les drawers de l'utilisateur.

@@ -23,6 +23,9 @@ class CycleOut(BaseModel):
     purged: int
     embedded_papers: int
     pending_embeddings: int
+    headlines_written: int
+    pending_headlines: int  # matched papers still waiting for a headline
+    top_picks_read: int
 
 
 class StatsOut(BaseModel):

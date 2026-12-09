@@ -4,8 +4,8 @@ class PaperOutAffiliation {
   PaperOutAffiliation._(this._json, this.hasString, this.hasNull);
 
   factory PaperOutAffiliation.fromJson(Object? json) {
-    final hasString = _matches7(json);
-    final hasNull = _matches8(json);
+    final hasString = _matches11(json);
+    final hasNull = _matches12(json);
     if (!(hasString || hasNull)) {
       throw const FormatException("No matching PaperOutAffiliation variant.");
     }
@@ -37,8 +37,8 @@ class PaperOutAffiliation {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches7(Object? value) => ((value is String));
-bool _matches8(Object? value) => ((value == null));
+bool _matches11(Object? value) => ((value is String));
+bool _matches12(Object? value) => ((value == null));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

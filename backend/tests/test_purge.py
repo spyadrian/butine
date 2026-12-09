@@ -35,7 +35,8 @@ def test_purge_deletes_only_papers_older_than_retention(session):
 def add_cycle(session, age: timedelta) -> None:
     stats = dict.fromkeys(
         ["feeds_polled", "new_papers", "errors", "purged"]
-        + ["embedded_papers", "pending_embeddings"],
+        + ["embedded_papers", "pending_embeddings", "headlines_written", "pending_headlines"]
+        + ["top_picks_read"],
         0,
     )
     session.add(FetchCycle(started_at=datetime.now(UTC) - age, duration_ms=0, **stats))

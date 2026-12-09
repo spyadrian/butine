@@ -22,11 +22,16 @@ void main() {
       FakeUserRepository()..userId = 'u-1',
     );
 
-    expect(await feed.page(offset: 100), isEmpty);
+    final asOf = DateTime.utc(2026, 11, 10, 7, 30);
+    expect(await feed.page(offset: 100, asOf: asOf), isEmpty);
 
     final request = calls.single;
     expect(request.url.path, '/v1/feed');
-    expect(request.url.queryParameters, {'limit': '50', 'offset': '100'});
+    expect(request.url.queryParameters, {
+      'limit': '50',
+      'offset': '100',
+      'as_of': '2026-11-10T07:30:00.000Z',
+    });
     expect(request.headers['x-user-id'], 'u-1');
   });
 
@@ -50,8 +55,13 @@ void main() {
                 'published_at': null,
                 'fetched_at': '2026-11-10T06:00:00Z',
                 'source': 'arXiv',
+                'headline': null,
                 'score': 0.8,
                 'drawer_ids': [7],
+                'top_pick': false,
+                'lead': false,
+                'key_figures': [],
+                'has_code': null,
               },
             ]),
             200,
@@ -63,10 +73,16 @@ void main() {
       FakeUserRepository()..userId = 'u-1',
     );
 
-    final page = await feed.page(offset: 50, drawerId: 7);
+    // A local time is sent in UTC, with its zone.
+    final asOf = DateTime.utc(2026, 11, 10, 7, 30).toLocal();
+    final page = await feed.page(offset: 50, drawerId: 7, asOf: asOf);
 
     expect(calls.single.url.path, '/v1/drawers/7/feed');
-    expect(calls.single.url.queryParameters, {'limit': '50', 'offset': '50'});
+    expect(calls.single.url.queryParameters, {
+      'limit': '50',
+      'offset': '50',
+      'as_of': '2026-11-10T07:30:00.000Z',
+    });
     expect(calls.single.headers['x-user-id'], 'u-1');
     expect(page.single.title, 'Paper 0');
     expect(page.single.drawerIds, [7]);
