@@ -4,7 +4,9 @@ import '../../data/api/butine_api.dart';
 import '../core/components.dart';
 import '../paper/paper_screen.dart';
 import 'drawer_pills.dart';
+import 'feed_header.dart';
 import 'feed_view_model.dart';
+import 'nav_bar.dart';
 import 'paper_card.dart';
 
 /// Main screen: the papers of every drawer, newest first.
@@ -36,36 +38,28 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Butine'),
-        actions: [
-          // Without the pills, + would be out of reach.
-          ListenableBuilder(
-            listenable: vm,
-            builder: (context, _) => vm.showPills || vm.loading
-                ? const SizedBox.shrink()
-                : const NewDrawerButton(),
-          ),
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.of(context).pushNamed('/settings'),
-          ),
-        ],
-      ),
-      body: ListenableBuilder(
-        listenable: vm,
-        builder: (context, _) => Column(
-          children: [
-            if (vm.showPills)
+      bottomNavigationBar: const FeedNavBar(),
+      body: SafeArea(
+        bottom: false,
+        child: ListenableBuilder(
+          listenable: vm,
+          builder: (context, _) => Column(
+            children: [
+              const SizedBox(height: 12),
+              FeedHeader(today: vm.now(), title: vm.selected?.name ?? 'All'),
+              const SizedBox(height: 16),
+              // With a single drawer only + is left: there is nothing to choose.
               DrawerPills(
                 drawers: vm.drawers,
                 selectedId: vm.selected?.id,
+                showDrawers: vm.showPills,
                 onSelected: vm.select,
                 onLongPress: (d) => _openDrawer(context, d),
               ),
-            Expanded(child: _list(context)),
-          ],
+              const SizedBox(height: 8),
+              Expanded(child: _list(context)),
+            ],
+          ),
         ),
       ),
     );
