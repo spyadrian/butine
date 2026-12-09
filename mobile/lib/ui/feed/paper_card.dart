@@ -20,7 +20,13 @@ class PaperCard extends StatelessWidget {
     this.now,
     this.onTap,
     this.drawers = const [],
-  });
+  }) : _alwaysSmall = false;
+
+  /// A small card even for a top pick: a drawer's « Latest papers »
+  /// (design/mockups/drawer.html).
+  const PaperCard.small({super.key, required this.paper, this.now, this.onTap})
+    : drawers = const [],
+      _alwaysSmall = true;
 
   final FeedPaperOut paper;
 
@@ -33,11 +39,13 @@ class PaperCard extends StatelessWidget {
   /// The drawers that kept it, named on a big card.
   final List<DrawerOut> drawers;
 
+  final bool _alwaysSmall;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = theme.colorScheme;
-    final big = paper.topPick;
+    final big = paper.topPick && !_alwaysSmall;
     final kicker = paper.kicker;
     final original = paper.originalTitle;
     final gap = SizedBox(height: big ? 8 : 5);

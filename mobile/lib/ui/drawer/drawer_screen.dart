@@ -123,7 +123,7 @@ class DrawerScreen extends StatelessWidget {
     if (latest.isEmpty) return [note('No paper matched this drawer yet.')];
     return [
       for (final paper in latest)
-        PaperCard(
+        PaperCard.small(
           paper: paper,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => PaperScreen(paper: paper)),

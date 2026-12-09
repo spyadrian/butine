@@ -4,6 +4,7 @@ import 'package:butine/ui/drawer/drawer_screen.dart';
 import 'package:butine/ui/drawer/drawer_view_model.dart';
 import 'package:butine/ui/core/components.dart';
 import 'package:butine/ui/feed/paper_card.dart';
+import 'package:butine/ui/paper/key_figures.dart';
 import 'package:butine/ui/paper/paper_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,12 +68,16 @@ void main() {
     tester,
   ) async {
     /// paper(i) published [day] days into November, or only fetched then.
-    FeedPaperOut on(int i, int day, {bool lead = false, bool fetched = false}) =>
-        FeedPaperOut.fromJson({
-          ...served(i, lead: lead).toJson(),
-          'published_at': fetched ? null : '2026-11-${day}T00:00:00Z',
-          'fetched_at': '2026-11-${day}T06:00:00Z',
-        });
+    FeedPaperOut on(
+      int i,
+      int day, {
+      bool lead = false,
+      bool fetched = false,
+    }) => FeedPaperOut.fromJson({
+      ...served(i, lead: lead).toJson(),
+      'published_at': fetched ? null : '2026-11-${day}T00:00:00Z',
+      'fetched_at': '2026-11-${day}T06:00:00Z',
+    });
     // The server puts the lead first, then the newest.
     final feed = FakeFeedRepository(0)
       ..served = [
@@ -90,6 +95,17 @@ void main() {
           .map((c) => c.paper.externalId),
       ['p1', 'p2', 'p3'],
     );
+  });
+
+  testWidgets('a top pick is a small card here, as in the mockup', (
+    tester,
+  ) async {
+    final feed = FakeFeedRepository(0)..served = [served(0, lead: true)];
+    await pumpDrawer(tester, FakeDrawerRepository(), feed: feed);
+
+    expect(find.text('Headline 0'), findsOneWidget);
+    expect(find.text('Paper 0'), findsNothing); // no original title
+    expect(find.byType(KeyFigures), findsNothing);
   });
 
   testWidgets('a ready drawer shows its name, state and prompt', (
