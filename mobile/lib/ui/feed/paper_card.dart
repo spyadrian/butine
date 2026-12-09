@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/api/butine_api.dart';
 import '../core/components.dart';
-import '../core/relative_date.dart';
+import '../core/date_format.dart';
 import '../core/theme.dart';
 import '../paper/drawer_tag.dart';
 import '../paper/key_figures.dart';

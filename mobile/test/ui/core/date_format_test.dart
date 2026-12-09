@@ -1,4 +1,4 @@
-import 'package:butine/ui/core/relative_date.dart';
+import 'package:butine/ui/core/date_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

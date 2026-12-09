@@ -1,7 +1,19 @@
+/// How the app writes dates, in English (ADR 0011).
+library;
+
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
+
+const _days = [
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday', //
+  'Friday', 'Saturday', 'Sunday',
+];
+
+/// "Tuesday, December 8": the feed header's date.
+String formatHeaderDate(DateTime d) =>
+    '${_days[d.weekday - 1]}, ${_months[d.month - 1]} ${d.day}';
 
 /// How long ago [when] was, as the reader says it: « 6h ago », « Yesterday ».
 ///
@@ -22,6 +34,6 @@ String relativeDate(DateTime when, {required DateTime now}) {
   ).difference(DateTime.utc(local.year, local.month, local.day)).inDays;
   if (days <= 1) return 'Yesterday';
   if (days < 7) return '$days days ago';
-  final day = '${_months[local.month - 1]} ${local.day}';
+  final day = '${_months[local.month - 1].substring(0, 3)} ${local.day}';
   return local.year == today.year ? day : '$day, ${local.year}';
 }
