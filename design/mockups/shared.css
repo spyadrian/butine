@@ -77,7 +77,7 @@ h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-0.8px;line-height:1.1
 .phone.dark .lockup.light-only{display:none}
 .phone.dark .lockup.dark-only{display:block}
 
-/* Article */
+/* Paper */
 .headline{margin:0;font-family:Literata,Georgia,serif;font-weight:600;font-size:28px;line-height:1.22;letter-spacing:-0.3px}
 .subtitle{margin:0;font-family:Literata,Georgia,serif;font-size:15px;line-height:1.4;color:var(--meta)}
 .stats{display:flex;gap:10px}
