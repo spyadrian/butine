@@ -166,7 +166,8 @@ class _FeedScreenState extends State<FeedScreen> {
   /// The mockups' side margin.
   static const _side = EdgeInsets.symmetric(horizontal: 20);
 
-  /// Why the feed has no paper: loading, failed, or nothing to show yet.
+  /// Why the feed has no paper: loading, failed, frozen, no drawer yet,
+  /// still reading, or nothing to show yet.
   Widget _emptyState(BuildContext context) {
     if (vm.error != null) return _networkError(onRetry: vm.refresh);
     if (vm.loading) return const EmptyState.loading();
@@ -196,32 +197,39 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   /// All without a drawer: the way to create the first one.
-  Widget _noDrawer(BuildContext context) => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const EmptyState(
-        icon: Icons.inbox_outlined,
-        title: 'No drawers yet',
-        message: 'Create a drawer to follow a topic.',
-        neutral: true,
-      ),
-      const SizedBox(height: 20),
-      ButineButton.primary(
-        label: 'New drawer',
-        icon: Icons.add,
-        onPressed: () => Navigator.of(context).pushNamed('/new-drawer'),
-      ),
-    ],
+  Widget _noDrawer(BuildContext context) => _withButton(
+    const EmptyState(
+      icon: Icons.inbox_outlined,
+      title: 'No drawers yet',
+      message: 'Create a drawer to follow a topic.',
+      neutral: true,
+    ),
+    gap: 20,
+    ButineButton.primary(
+      label: 'New drawer',
+      icon: Icons.add,
+      onPressed: () => Navigator.of(context).pushNamed('/new-drawer'),
+    ),
   );
 
-  Widget _networkError({required VoidCallback onRetry}) => Column(
+  Widget _networkError({required VoidCallback onRetry}) => _withButton(
+    const MessageBanner.network(),
+    gap: 12,
+    ButineButton.secondary(label: 'Retry', onPressed: onRetry),
+  );
+
+  /// [message] with its full-width [button] below, [gap] apart.
+  static Widget _withButton(
+    Widget message,
+    Widget button, {
+    required double gap,
+  }) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const MessageBanner.network(),
-      const SizedBox(height: 12),
-      ButineButton.secondary(label: 'Retry', onPressed: onRetry),
+      message,
+      SizedBox(height: gap),
+      button,
     ],
   );
 

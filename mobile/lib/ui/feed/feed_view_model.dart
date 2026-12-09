@@ -56,10 +56,13 @@ class FeedViewModel extends ChangeNotifier {
   /// The shown drawer is past the plan's limit: it keeps no papers.
   bool get frozen => selected?.status == DrawerStatus.frozen;
 
+  /// More than one drawer: a paper's drawers tell them apart.
+  bool get severalDrawers => drawers.length > 1;
+
   /// The drawers that kept [paper], named on its card in All only, and only
   /// when there is more than one drawer to tell apart.
   List<DrawerOut> drawersOf(FeedPaperOut paper) =>
-      drawers.length > 1 && _selectedId == null
+      severalDrawers && _selectedId == null
       ? drawers.where((d) => paper.drawerIds.contains(d.id)).toList()
       : const [];
 

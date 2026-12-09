@@ -117,6 +117,26 @@ FeedPaperOut served(int i, {bool topPick = false, bool lead = false}) =>
 /// Six hours after paper() was published.
 DateTime _clock() => DateTime.utc(2026, 11, 10, 6);
 
+/// The Top picks heading.
+const topPicks = 'Top picks for you';
+
+/// Deletes the drawer named [name] from its pill: long press, Delete drawer,
+/// then confirm. [whileOpen] runs once the drawer's screen is up.
+Future<void> deleteDrawer(
+  WidgetTester tester,
+  String name, {
+  void Function()? whileOpen,
+}) async {
+  await tester.longPress(find.widgetWithText(Pill, name));
+  await tester.pumpAndSettle();
+  whileOpen?.call();
+  await tester.scrollUntilVisible(find.text('Delete drawer'), 100);
+  await tester.tap(find.text('Delete drawer'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ButineButton, 'Delete'));
+  await tester.pumpAndSettle();
+}
+
 /// The Retry button of a network error.
 final retry = find.widgetWithText(ButineButton, 'Retry');
 
@@ -519,6 +539,7 @@ void main() {
       expect(pills.map((p) => p.label), ['All']);
       expect(pills.single.selected, isTrue);
 
+      // By icon: the empty state's own New drawer button shares the label.
       await tester.tap(find.widgetWithIcon(RoundIconButton, Icons.add));
       await tester.pumpAndSettle();
       expect(find.text('New drawer screen'), findsOneWidget);
@@ -546,13 +567,7 @@ void main() {
       await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
 
-      await tester.longPress(find.widgetWithText(Pill, 'Solar'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Delete drawer'), 100);
-      await tester.tap(find.text('Delete drawer'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ButineButton, 'Delete'));
-      await tester.pumpAndSettle();
+      await deleteDrawer(tester, 'Solar');
 
       expect(feed.drawerIds.last, isNull);
       final pills = tester.widgetList<Pill>(find.byType(Pill)).toList();
@@ -605,15 +620,11 @@ void main() {
         await tester.tap(find.widgetWithText(Pill, 'Solar'));
         await tester.pumpAndSettle();
 
-        await tester.longPress(find.widgetWithText(Pill, 'Solar'));
-        await tester.pumpAndSettle();
-        expect(find.text('Prompt of Solar'), findsOneWidget);
-
-        await tester.scrollUntilVisible(find.text('Delete drawer'), 100);
-        await tester.tap(find.text('Delete drawer'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ButineButton, 'Delete'));
-        await tester.pumpAndSettle();
+        await deleteDrawer(
+          tester,
+          'Solar',
+          whileOpen: () => expect(find.text('Prompt of Solar'), findsOneWidget),
+        );
 
         expect(find.byType(FeedScreen), findsOneWidget);
         expect(find.widgetWithText(Pill, 'Solar'), findsNothing);
@@ -787,13 +798,7 @@ void main() {
         await tester.tap(find.widgetWithText(Pill, 'Batteries'));
         await tester.pumpAndSettle();
 
-        await tester.longPress(find.widgetWithText(Pill, 'Batteries'));
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(find.text('Delete drawer'), 100);
-        await tester.tap(find.text('Delete drawer'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ButineButton, 'Delete'));
-        await tester.pumpAndSettle();
+        await deleteDrawer(tester, 'Batteries');
 
         expect(feed.drawerIds.last, isNull);
         final pills = tester.widgetList<Pill>(find.byType(Pill)).toList();
@@ -958,8 +963,8 @@ void main() {
         ];
       await pumpFeed(tester, feed);
 
-      expect(find.text('Top picks for you'), findsOneWidget);
-      final heading = top(tester, 'Top picks for you');
+      expect(find.text(topPicks), findsOneWidget);
+      final heading = top(tester, topPicks);
       expect(top(tester, 'Headline 7'), greaterThan(heading));
       expect(top(tester, 'Headline 2'), greaterThan(top(tester, 'Headline 7')));
       expect(top(tester, 'Headline 5'), greaterThan(top(tester, 'Headline 2')));
@@ -977,8 +982,8 @@ void main() {
       final feed = FakeFeedRepository(0)..served = [served(5), served(1)];
       await pumpFeed(tester, feed);
 
-      expect(find.text('Top picks for you'), findsOneWidget);
-      final heading = top(tester, 'Top picks for you');
+      expect(find.text(topPicks), findsOneWidget);
+      final heading = top(tester, topPicks);
       expect(top(tester, 'Headline 5'), greaterThan(heading));
       expect(top(tester, 'Headline 1'), greaterThan(top(tester, 'Headline 5')));
       expect(find.byType(PaperCard), findsNWidgets(2));
@@ -992,16 +997,11 @@ void main() {
       await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
       expect(feed.drawerIds.last, 2);
-      expect(find.text('Top picks for you'), findsOneWidget);
-      expect(
-        top(tester, 'Headline 5'),
-        greaterThan(top(tester, 'Top picks for you')),
-      );
+      expect(find.text(topPicks), findsOneWidget);
+      expect(top(tester, 'Headline 5'), greaterThan(top(tester, topPicks)));
     });
 
     group('an empty feed has no title', () {
-      const title = 'Top picks for you';
-
       testWidgets('while loading', (tester) async {
         final feed = FakeFeedRepository(0)
           ..served = [served(5)]
@@ -1019,11 +1019,11 @@ void main() {
         );
         await tester.pump();
         expect(find.bySemanticsLabel('Loading'), findsOneWidget);
-        expect(find.text(title), findsNothing);
+        expect(find.text(topPicks), findsNothing);
 
         feed.gate!.complete();
         await tester.pumpAndSettle();
-        expect(find.text(title), findsOneWidget);
+        expect(find.text(topPicks), findsOneWidget);
       });
 
       testWidgets('on a network error', (tester) async {
@@ -1032,7 +1032,7 @@ void main() {
           ..failure = http.ClientException('offline');
         await pumpFeed(tester, feed);
         expect(retry, findsOneWidget);
-        expect(find.text(title), findsNothing);
+        expect(find.text(topPicks), findsNothing);
       });
 
       testWidgets('in a pending drawer', (tester) async {
@@ -1045,7 +1045,7 @@ void main() {
           find.text('Butine is reading the latest papers…'),
           findsOneWidget,
         );
-        expect(find.text(title), findsNothing);
+        expect(find.text(topPicks), findsNothing);
       });
 
       testWidgets('in a frozen drawer', (tester) async {
@@ -1060,19 +1060,19 @@ void main() {
         await tester.tap(find.widgetWithText(Pill, 'Solar'));
         await tester.pumpAndSettle();
         expect(find.text('This drawer is frozen'), findsOneWidget);
-        expect(find.text(title), findsNothing);
+        expect(find.text(topPicks), findsNothing);
       });
 
       testWidgets('without a drawer', (tester) async {
         await pumpFeed(tester, FakeFeedRepository(0), drawers: []);
         expect(find.text('No drawers yet'), findsOneWidget);
-        expect(find.text(title), findsNothing);
+        expect(find.text(topPicks), findsNothing);
       });
 
       testWidgets('without a paper', (tester) async {
         await pumpFeed(tester, FakeFeedRepository(0));
         expect(find.text('No papers yet'), findsOneWidget);
-        expect(find.text(title), findsNothing);
+        expect(find.text(topPicks), findsNothing);
       });
     });
 
