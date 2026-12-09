@@ -58,7 +58,6 @@ class _FeedScreenState extends State<FeedScreen> {
       const SizedBox(height: 12),
       FeedHeader(today: vm.now(), title: vm.selected?.name ?? 'All'),
       const SizedBox(height: 16),
-      // With a single drawer only + is left: there is nothing to choose.
       DrawerPills(
         drawers: vm.drawers,
         selectedId: vm.selected?.id,
@@ -72,7 +71,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _list(BuildContext context) {
     final papers = vm.papers;
     // A feed with no paper shows its state in place of the list.
-    final state = papers.isEmpty ? _emptyState() : null;
+    final state = papers.isEmpty ? _emptyState(context) : null;
     final lead = [
       for (final p in papers)
         if (p.lead) p,
@@ -169,7 +168,7 @@ class _FeedScreenState extends State<FeedScreen> {
   static const _side = EdgeInsets.symmetric(horizontal: 20);
 
   /// Why the feed has no paper: loading, failed, or nothing to show yet.
-  Widget _emptyState() {
+  Widget _emptyState(BuildContext context) {
     if (vm.error != null) return _networkError(onRetry: vm.refresh);
     if (vm.loading) return const EmptyState.loading();
     if (vm.frozen) {
@@ -180,6 +179,8 @@ class _FeedScreenState extends State<FeedScreen> {
         neutral: true,
       );
     }
+    // No paper will come until there is a drawer to keep them.
+    if (vm.drawers.isEmpty) return _noDrawer(context);
     if (vm.reading) {
       return EmptyState(
         icon: DrawerStatus.pending.icon,
@@ -194,6 +195,26 @@ class _FeedScreenState extends State<FeedScreen> {
       neutral: true,
     );
   }
+
+  /// All without a drawer: the way to create the first one.
+  Widget _noDrawer(BuildContext context) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const EmptyState(
+        icon: Icons.inbox_outlined,
+        title: 'No drawers yet',
+        message: 'Create a drawer to follow a topic.',
+        neutral: true,
+      ),
+      const SizedBox(height: 20),
+      ButineButton.primary(
+        label: 'New drawer',
+        icon: Icons.add,
+        onPressed: () => Navigator.of(context).pushNamed('/new-drawer'),
+      ),
+    ],
+  );
 
   Widget _networkError({required VoidCallback onRetry}) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
