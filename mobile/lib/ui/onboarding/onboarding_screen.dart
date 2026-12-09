@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/repositories/drawer_repository.dart';
+import '../core/components.dart';
 import '../drawer/new_drawer_screen.dart';
 import '../drawer/new_drawer_view_model.dart';
 import 'onboarding_view_model.dart';
@@ -31,60 +32,97 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final s = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: ListenableBuilder(
-            listenable: viewModel,
-            builder: (context, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Text('Butine', style: theme.textTheme.headlineMedium),
-                const SizedBox(height: 16),
-                Text(
-                  'Butine reads arXiv every day and keeps the papers that '
-                  'match what you follow.',
-                  style: theme.textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Each drawer follows one topic, described in a few words.',
-                  style: theme.textTheme.bodyLarge!.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const Spacer(),
-                if (viewModel.error != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    color: colors.errorContainer,
-                    child: Text(
-                      'Could not reach Butine. Check your connection and try again.',
-                      style: TextStyle(color: colors.onErrorContainer),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                FilledButton(
-                  onPressed: viewModel.loading ? null : () => _start(context),
-                  child: viewModel.loading
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          viewModel.error == null
-                              ? 'Create my first drawer'
-                              : 'Retry',
+      body: ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SafeArea(
+                bottom: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 40, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Image.asset(
+                          dark
+                              ? 'assets/logo/butine-empile-inverse.png'
+                              : 'assets/logo/butine-empile-anthracite.png',
+                          height: 128,
+                          semanticLabel: 'Butine',
                         ),
+                      ),
+                      const SizedBox(height: 40),
+                      const ScreenTitle("It's sorted.\nYou missed nothing."),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Butine reads arXiv every day and keeps the papers '
+                        'that match what you follow.',
+                        style: TextStyle(
+                          color: s.onSurfaceVariant,
+                          fontSize: 17,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const RowGroup(
+                        children: [
+                          GroupRow(
+                            leading: IconTile(Icons.schedule),
+                            title: 'Every morning',
+                            subtitle: 'The latest papers, read for you.',
+                          ),
+                          GroupRow(
+                            leading: IconTile(Icons.label_outlined),
+                            title: 'One drawer, one topic',
+                            subtitle: 'Described in a few words.',
+                          ),
+                          GroupRow(
+                            leading: IconTile(Icons.done_all),
+                            title: 'Only what matches',
+                            subtitle: 'Open, read, close.',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
+            // Kept out of the list so the button stays on screen.
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (viewModel.error != null) ...[
+                    const MessageBanner.error(
+                      icon: Icons.wifi_off,
+                      text:
+                          'Could not reach Butine. Check your connection and '
+                          'try again.',
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  ButineButton.primary(
+                    label: viewModel.error == null
+                        ? 'Create my first drawer'
+                        : 'Retry',
+                    busy: viewModel.loading,
+                    busyLabel: 'Creating',
+                    onPressed: () => _start(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

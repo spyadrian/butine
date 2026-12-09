@@ -23,6 +23,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # Stacked lockups from design/logo, rendered at 3x for a 128-high logo.
+  assets:
+    - assets/logo/
+
   fonts:
     - family: Inter
       fonts:
