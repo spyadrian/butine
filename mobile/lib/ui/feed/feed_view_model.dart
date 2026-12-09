@@ -88,6 +88,12 @@ class FeedViewModel extends ChangeNotifier {
 
   Future<void> loadMore() => done ? Future.value() : _load(reset: false);
 
+  /// Whether the load that failed was a refresh, not the next page.
+  bool _failedReset = false;
+
+  /// Does again the load that failed: a refresh, or the next page.
+  Future<void> retry() => _failedReset ? refresh() : loadMore();
+
   Future<void> _load({required bool reset}) async {
     if (loading && !reset) return;
     final generation = reset ? ++_generation : _generation;
@@ -120,7 +126,10 @@ class FeedViewModel extends ChangeNotifier {
       papers.addAll(page.where((p) => seen.add(p.externalId)));
       done = page.length < feedPageSize;
     } catch (e) {
-      if (generation == _generation) error = e; // shown with Retry
+      if (generation == _generation) {
+        error = e; // shown with Retry
+        _failedReset = reset;
+      }
     } finally {
       if (generation == _generation) {
         loading = false;

@@ -225,7 +225,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
   /// Below the last paper: what comes next, or why nothing does.
   Widget _footer(BuildContext context) {
-    if (vm.error != null) return _networkError(onRetry: vm.loadMore);
+    if (vm.error != null) return _networkError(onRetry: vm.retry);
     if (vm.loading) {
       return const Padding(
         padding: EdgeInsets.all(8),

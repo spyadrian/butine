@@ -780,6 +780,26 @@ void main() {
       );
     });
 
+    testWidgets('pull to refresh failed: the papers stay, Retry refreshes', (
+      tester,
+    ) async {
+      final feed = FakeFeedRepository(3);
+      await pumpFeed(tester, feed);
+
+      feed.failure = http.ClientException('offline');
+      await tester.fling(find.text('Paper 0'), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(feed.offsets, [0, 0]);
+      expect(find.text('Paper 0'), findsOneWidget);
+
+      feed.failure = null;
+      await tester.scrollUntilVisible(retry, 500, scrollable: feedList);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(feed.offsets, [0, 0, 0]);
+      expect(retry, findsNothing);
+    });
+
     testWidgets('pull to refresh reloads from the top', (tester) async {
       final feed = FakeFeedRepository(3);
       await pumpFeed(tester, feed);
