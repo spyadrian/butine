@@ -201,7 +201,7 @@ class _FeedScreenState extends State<FeedScreen> {
     const EmptyState(
       icon: Icons.inbox_outlined,
       title: 'No drawers yet',
-      message: 'Create a drawer to follow a topic.',
+      message: 'Create a drawer to follow a topic',
       neutral: true,
     ),
     gap: 20,

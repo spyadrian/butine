@@ -748,7 +748,7 @@ void main() {
     ) async {
       await pumpFeed(tester, FakeFeedRepository(0), drawers: []);
       expect(find.text('No drawers yet'), findsOneWidget);
-      expect(find.text('Create a drawer to follow a topic.'), findsOneWidget);
+      expect(find.text('Create a drawer to follow a topic'), findsOneWidget);
       expect(find.text('No papers yet'), findsNothing);
 
       await tester.tap(find.widgetWithText(ButineButton, 'New drawer'));
