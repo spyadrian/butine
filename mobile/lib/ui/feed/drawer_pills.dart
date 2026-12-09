@@ -6,7 +6,6 @@ import '../core/drawer_icons.dart';
 
 /// All, one pill per drawer, then + to create one. Scrolls sideways and
 /// keeps the chosen pill in view. A long press on a drawer's pill opens it.
-/// With [showDrawers] off (a single drawer, nothing to choose), only + is left.
 class DrawerPills extends StatefulWidget {
   const DrawerPills({
     super.key,
@@ -14,13 +13,11 @@ class DrawerPills extends StatefulWidget {
     required this.selectedId,
     required this.onSelected,
     required this.onLongPress,
-    this.showDrawers = true,
   });
 
   final List<DrawerOut> drawers;
   final int? selectedId; // null is All
   final ValueChanged<int?> onSelected;
-  final bool showDrawers;
 
   /// Opens a drawer's own screen.
   final ValueChanged<DrawerOut> onLongPress;
@@ -83,11 +80,9 @@ class _DrawerPillsState extends State<DrawerPills> {
       child: Row(
         spacing: 8,
         children: [
-          if (widget.showDrawers) ...[
-            pill(null, 'All', Icons.grid_view_outlined),
-            for (final d in widget.drawers)
-              pill(d.id, d.name, drawerIcon(d.icon), drawer: d),
-          ],
+          pill(null, 'All', Icons.grid_view_outlined),
+          for (final d in widget.drawers)
+            pill(d.id, d.name, drawerIcon(d.icon), drawer: d),
           RoundIconButton(
             icon: Icons.add,
             semanticLabel: 'New drawer',

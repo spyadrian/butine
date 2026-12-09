@@ -58,11 +58,9 @@ class _FeedScreenState extends State<FeedScreen> {
       const SizedBox(height: 12),
       FeedHeader(today: vm.now(), title: vm.selected?.name ?? 'All'),
       const SizedBox(height: 16),
-      // With a single drawer only + is left: there is nothing to choose.
       DrawerPills(
         drawers: vm.drawers,
         selectedId: vm.selected?.id,
-        showDrawers: vm.showPills,
         onSelected: vm.select,
         onLongPress: (d) => _openDrawer(context, d),
       ),
@@ -73,7 +71,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _list(BuildContext context) {
     final papers = vm.papers;
     // A feed with no paper shows its state in place of the list.
-    final state = papers.isEmpty ? _emptyState() : null;
+    final state = papers.isEmpty ? _emptyState(context) : null;
     final lead = [
       for (final p in papers)
         if (p.lead) p,
@@ -109,14 +107,13 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               )
             else ...[
-              // The server sets the lead and the order: the app sorts nothing.
-              if (lead.isNotEmpty) ...[
-                SliverPadding(
-                  padding: _side.add(const EdgeInsets.only(top: 4, bottom: 8)),
-                  sliver: SliverToBoxAdapter(child: _leadHeading(context)),
-                ),
-                _cards(context, lead),
-              ],
+              // The feed's heading, then the lead if any: the server sets the
+              // lead and the order, the app sorts nothing.
+              SliverPadding(
+                padding: _side.add(const EdgeInsets.only(top: 4, bottom: 8)),
+                sliver: SliverToBoxAdapter(child: _heading(context)),
+              ),
+              if (lead.isNotEmpty) _cards(context, lead),
               if (rest.isNotEmpty)
                 SliverPadding(
                   padding: EdgeInsets.only(top: lead.isEmpty ? 0 : 8),
@@ -149,8 +146,8 @@ class _FeedScreenState extends State<FeedScreen> {
         ),
       );
 
-  /// The title of the section that opens the feed, in honey.
-  Widget _leadHeading(BuildContext context) {
+  /// The title that opens a feed with matches, in honey.
+  Widget _heading(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
       header: true,
@@ -169,8 +166,9 @@ class _FeedScreenState extends State<FeedScreen> {
   /// The mockups' side margin.
   static const _side = EdgeInsets.symmetric(horizontal: 20);
 
-  /// Why the feed has no paper: loading, failed, or nothing to show yet.
-  Widget _emptyState() {
+  /// Why the feed has no paper: loading, failed, frozen, no drawer yet,
+  /// still reading, or nothing to show yet.
+  Widget _emptyState(BuildContext context) {
     if (vm.error != null) return _networkError(onRetry: vm.refresh);
     if (vm.loading) return const EmptyState.loading();
     if (vm.frozen) {
@@ -181,6 +179,8 @@ class _FeedScreenState extends State<FeedScreen> {
         neutral: true,
       );
     }
+    // No paper will come until there is a drawer to keep them.
+    if (vm.drawers.isEmpty) return _noDrawer(context);
     if (vm.reading) {
       return EmptyState(
         icon: DrawerStatus.pending.icon,
@@ -196,13 +196,40 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  Widget _networkError({required VoidCallback onRetry}) => Column(
+  /// All without a drawer: the way to create the first one.
+  Widget _noDrawer(BuildContext context) => _withButton(
+    const EmptyState(
+      icon: Icons.inbox_outlined,
+      title: 'No drawers yet',
+      message: 'Create a drawer to follow a topic',
+      neutral: true,
+    ),
+    gap: 20,
+    ButineButton.primary(
+      label: 'New drawer',
+      icon: Icons.add,
+      onPressed: () => Navigator.of(context).pushNamed('/new-drawer'),
+    ),
+  );
+
+  Widget _networkError({required VoidCallback onRetry}) => _withButton(
+    const MessageBanner.network(),
+    gap: 12,
+    ButineButton.secondary(label: 'Retry', onPressed: onRetry),
+  );
+
+  /// [message] with its full-width [button] below, [gap] apart.
+  static Widget _withButton(
+    Widget message,
+    Widget button, {
+    required double gap,
+  }) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const MessageBanner.network(),
-      const SizedBox(height: 12),
-      ButineButton.secondary(label: 'Retry', onPressed: onRetry),
+      message,
+      SizedBox(height: gap),
+      button,
     ],
   );
 

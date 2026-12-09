@@ -65,7 +65,7 @@ Les matches d'un utilisateur, lus dans All ou drawer par drawer.
 _Avoid_ : feed global, feed par prompt
 
 **Lead** :
-La section qui ouvre le feed : les top picks soumis depuis moins de 24 heures, du plus récent au plus ancien ; elle disparaît quand elle est vide.
+Les top picks soumis depuis moins de 24 heures, mis en avant en tête du feed, du plus récent au plus ancien, avant les autres matches ; il peut être vide sans que le feed le soit.
 _Avoid_ : à la une, top picks du jour, en-tête
 
 **All** :
