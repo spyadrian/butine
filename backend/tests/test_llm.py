@@ -6,7 +6,14 @@ import anthropic
 import httpx2
 import pytest
 
-from app.services.llm import FULL_TEXT_MAX_LENGTH, ClaudeLLM, KeyFigure, TopPickReading
+from app.services.llm import (
+    FULL_TEXT_MAX_LENGTH,
+    HEADLINE_MAX_LENGTH,
+    HEADLINE_TARGET_LENGTH,
+    ClaudeLLM,
+    KeyFigure,
+    TopPickReading,
+)
 
 
 class FakeAnthropic:
@@ -54,7 +61,6 @@ def test_writes_the_headline_with_claude_haiku():
 @pytest.mark.parametrize(
     "reply",
     [
-        message({"headline": "x" * 91}),  # too long
         message({"headline": "   "}),  # empty
         message({"headline": "Two lines.\nNot one."}),
         message({"other": "field"}),
@@ -65,6 +71,32 @@ def test_writes_the_headline_with_claude_haiku():
 )
 def test_rejects_an_answer_off_format(reply):
     assert FakeAnthropic(reply).llm().write_headline("T", "A") is None
+
+
+def test_asks_for_a_shorter_headline_once_when_the_first_is_too_long():
+    api = FakeAnthropic(message({"headline": "x" * 118}), message({"headline": "Short."}))
+
+    assert api.llm().write_headline("T", "A") == "Short."
+    retry = api.requests[1]["messages"]
+    assert retry[1] == {"role": "assistant", "content": json.dumps({"headline": "x" * 118})}
+    assert "118 characters" in retry[2]["content"]
+
+
+def test_gives_up_when_the_shorter_headline_is_still_too_long():
+    api = FakeAnthropic(message({"headline": "x" * 118}), message({"headline": "x" * 95}))
+
+    assert api.llm().write_headline("T", "A") is None
+    assert len(api.requests) == 2
+
+
+def test_asks_for_fewer_characters_than_it_accepts():
+    # Haiku overshoots the length it is given: asked for 90 it writes ~130, for 70 about 85.
+    api = FakeAnthropic(message({"headline": "Short."}))
+
+    api.llm().write_headline("T", "A")
+
+    assert f"at most {HEADLINE_TARGET_LENGTH} characters" in api.requests[0]["system"]
+    assert HEADLINE_TARGET_LENGTH < HEADLINE_MAX_LENGTH
 
 
 def test_accepts_a_headline_of_exactly_90_characters():
