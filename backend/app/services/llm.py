@@ -40,6 +40,9 @@ HEADLINE_SCHEMA = {
 KEY_FIGURES_MAX = 2
 KEY_FIGURE_VALUE_MAX_LENGTH = 16  # "93.4%", "3.2x", "10^-17"
 KEY_FIGURE_LABEL_MAX_LENGTH = 40
+# Asked for less than accepted, as for headlines: Haiku writes labels of 41 to 47 characters
+# when given 40.
+KEY_FIGURE_LABEL_TARGET_LENGTH = 30
 AFFILIATION_MAX_LENGTH = 200
 # Characters of a top pick's text sent to the model, the rest dropped: about 75k tokens, so
 # the longest page stays far inside Claude Haiku 5.5's 1M-token context (and its base price
@@ -53,7 +56,7 @@ Report three things, using only what the paper says:
 
 - key_figures: at most {KEY_FIGURES_MAX} numbers that measure the paper's main result, each
   with a value (at most {KEY_FIGURE_VALUE_MAX_LENGTH} characters, e.g. "93.4%", "3.2x",
-  "12 ms") and a short label (at most {KEY_FIGURE_LABEL_MAX_LENGTH} characters, e.g.
+  "12 ms") and a short label (at most {KEY_FIGURE_LABEL_TARGET_LENGTH} characters, e.g.
   "top-1 accuracy on ImageNet"). Copy numbers as written; never round, combine or invent one.
   A paper without a telling number (theory, a survey, a position) gets an empty list.
 - first_author_affiliation: the institution of the first author, as written, or "" when the
@@ -124,23 +127,24 @@ def _key_figure(item) -> KeyFigure | None:
 
 
 def _top_pick_reading(output: dict) -> TopPickReading | None:
-    """The reading in `output`, or None when any part of it is off format."""
+    """The reading in `output`, or None when its shape is off format.
+
+    A key figure or an affiliation off format is dropped, not the whole reading: one label a
+    few characters too long would otherwise lose the other figure, the affiliation and the code.
+    """
     items, affiliation, code = (
         output.get("key_figures"),
         output.get("first_author_affiliation"),
         output.get("code"),
     )
-    if not isinstance(items, list) or len(items) > KEY_FIGURES_MAX:
+    if not isinstance(items, list) or not isinstance(affiliation, str) or code not in CODE_ANSWERS:
         return None
-    figures = [_key_figure(item) for item in items]
-    if None in figures:
-        return None
-    if not isinstance(affiliation, str) or len(affiliation.strip()) > AFFILIATION_MAX_LENGTH:
-        return None
-    if code not in CODE_ANSWERS:
-        return None
+    figures = [f for f in map(_key_figure, items) if f is not None][:KEY_FIGURES_MAX]
+    affiliation = affiliation.strip()
+    if len(affiliation) > AFFILIATION_MAX_LENGTH:
+        affiliation = ""
     return TopPickReading(
-        key_figures=figures, affiliation=affiliation.strip() or None, has_code=CODE_ANSWERS[code]
+        key_figures=figures, affiliation=affiliation or None, has_code=CODE_ANSWERS[code]
     )
 
 
