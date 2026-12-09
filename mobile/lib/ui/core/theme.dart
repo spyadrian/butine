@@ -22,6 +22,9 @@ abstract final class ButineColors {
   static const honeyTint = Color(0xFFFDF0D5);
   static const honeyText = Color(0xFF6E4608);
   static const honeyTintDark = Color(0xFF3A2D1A);
+
+  /// Behind a sheet: black at 35%.
+  static const scrim = Color(0x59000000);
 }
 
 /// Interface font; papers (titles, abstracts) use [paperFontFamily].
@@ -38,13 +41,15 @@ final lightTheme = _theme(
   line: ButineColors.line,
   text: ButineColors.anthracite,
   metadata: ButineColors.greyLight,
-  // Honey fails as text on the light background, so accents stay anthracite.
+  // Honey fails as text on the light background, so the primary stays anthracite.
   primary: ButineColors.anthracite,
   onPrimary: ButineColors.offwhite,
   // Honey is 1.8:1 on the light background: deep honey, large text or graphics only.
   highlight: ButineColors.honeyDeep,
   tagTint: ButineColors.honeyTint,
   tagText: ButineColors.honeyText,
+  selected: ButineColors.anthracite,
+  onSelected: ButineColors.offwhite,
   error: ButineColors.error,
   onError: ButineColors.offwhite,
   errorTint: ButineColors.errorTint,
@@ -62,6 +67,8 @@ final darkTheme = _theme(
   highlight: ButineColors.honey,
   tagTint: ButineColors.honeyTintDark,
   tagText: ButineColors.honey,
+  selected: ButineColors.offwhite,
+  onSelected: ButineColors.night,
   error: ButineColors.errorDark,
   onError: ButineColors.night,
   errorTint: ButineColors.errorTintDark,
@@ -79,6 +86,8 @@ ThemeData _theme(
   required Color highlight,
   required Color tagTint,
   required Color tagText,
+  required Color selected,
+  required Color onSelected,
   required Color error,
   required Color onError,
   required Color errorTint,
@@ -107,6 +116,10 @@ ThemeData _theme(
         // Drawer tag on a paper: honey tint.
         tertiaryContainer: tagTint,
         onTertiaryContainer: tagText,
+        // Selected (the mockups' --accent, not honey): selected pill, chosen
+        // icon, avatar.
+        inverseSurface: selected,
+        onInverseSurface: onSelected,
         error: error,
         onError: onError,
         errorContainer: errorTint,
@@ -117,6 +130,12 @@ ThemeData _theme(
     scaffoldBackgroundColor: background,
     cardTheme: CardThemeData(color: card, elevation: 0),
     fontFamily: uiFontFamily,
+    // ButineSheet draws its own floating panel over the scrim.
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      modalBarrierColor: ButineColors.scrim,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: scheme.primaryContainer,

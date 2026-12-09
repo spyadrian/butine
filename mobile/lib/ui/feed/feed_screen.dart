@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../data/api/butine_api.dart';
+import '../core/components.dart';
+import '../core/drawer_status.dart';
 import '../paper/paper_screen.dart';
 import 'drawer_pills.dart';
+import 'feed_header.dart';
 import 'feed_view_model.dart';
+import 'nav_bar.dart';
 import 'paper_card.dart';
 
 /// Main screen: the papers of every drawer, newest first.
@@ -35,75 +39,172 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Butine'),
-        actions: [
-          // Without the pills, + would be out of reach.
-          ListenableBuilder(
-            listenable: vm,
-            builder: (context, _) => vm.showPills || vm.loading
-                ? const SizedBox.shrink()
-                : const NewDrawerButton(),
-          ),
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.of(context).pushNamed('/settings'),
-          ),
-        ],
-      ),
-      body: ListenableBuilder(
-        listenable: vm,
-        builder: (context, _) => Column(
-          children: [
-            if (vm.showPills)
-              DrawerPills(
-                drawers: vm.drawers,
-                selectedId: vm.selected?.id,
-                onSelected: vm.select,
-                onLongPress: (d) => _openDrawer(context, d),
-              ),
-            Expanded(child: _list(context)),
-          ],
+      // The bar floats over the papers, as in the mockups.
+      extendBody: true,
+      bottomNavigationBar: const FeedNavBar(),
+      body: SafeArea(
+        bottom: false,
+        child: ListenableBuilder(
+          listenable: vm,
+          builder: (context, _) => _list(context),
         ),
       ),
     );
   }
 
+  /// The date, the view's name and the pills: they scroll with the papers.
+  Widget _top(BuildContext context) => Column(
+    children: [
+      const SizedBox(height: 12),
+      FeedHeader(today: vm.now(), title: vm.selected?.name ?? 'All'),
+      const SizedBox(height: 16),
+      // With a single drawer only + is left: there is nothing to choose.
+      DrawerPills(
+        drawers: vm.drawers,
+        selectedId: vm.selected?.id,
+        showDrawers: vm.showPills,
+        onSelected: vm.select,
+        onLongPress: (d) => _openDrawer(context, d),
+      ),
+      const SizedBox(height: 8),
+    ],
+  );
+
   Widget _list(BuildContext context) {
-    // Under the pills, scrolling away with the papers: what is being shown.
-    final header = vm.showPills ? 1 : 0;
+    final papers = vm.papers;
+    // A feed with no paper shows its state in place of the list.
+    final state = papers.isEmpty ? _emptyState() : null;
+    final lead = [
+      for (final p in papers)
+        if (p.lead) p,
+    ];
+    final rest = [
+      for (final p in papers)
+        if (!p.lead) p,
+    ];
+    // Clear of the floating nav bar, which the Scaffold counts as padding.
+    final bottom = MediaQuery.paddingOf(context).bottom + 24;
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
-        // Near the bottom; a failed page waits for Retry.
-        if (n.metrics.extentAfter < 600 && vm.error == null) {
+        // Near the bottom of the papers, not the end of the pills' row; a
+        // failed page waits for Retry.
+        if (n.depth == 0 && n.metrics.extentAfter < 600 && vm.error == null) {
           vm.loadMore();
         }
         return false;
       },
       child: RefreshIndicator(
         onRefresh: vm.refresh,
-        child: ListView.separated(
+        child: CustomScrollView(
           // Pull to refresh works even when the list is short or empty.
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: header + vm.papers.length + 1,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (context, i) {
-            if (i < header) return _header(context);
-            i -= header;
-            return i < vm.papers.length
-                ? PaperCard(
-                    paper: vm.papers[i],
-                    drawers: vm.drawersOf(vm.papers[i]),
-                    isNew: vm.isNew(vm.papers[i]),
-                    onTap: () => _open(context, vm.papers[i]),
-                  )
-                : _footer(context);
-          },
+          slivers: [
+            SliverToBoxAdapter(child: _top(context)),
+            if (state != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: _side.copyWith(bottom: bottom),
+                  child: state,
+                ),
+              )
+            else ...[
+              // The server sets the lead and the order: the app sorts nothing.
+              if (lead.isNotEmpty) ...[
+                SliverPadding(
+                  padding: _side.add(const EdgeInsets.only(top: 4, bottom: 8)),
+                  sliver: SliverToBoxAdapter(child: _leadHeading(context)),
+                ),
+                _cards(context, lead),
+              ],
+              if (rest.isNotEmpty)
+                SliverPadding(
+                  padding: EdgeInsets.only(top: lead.isEmpty ? 0 : 8),
+                  sliver: _cards(context, rest),
+                ),
+              SliverPadding(
+                padding: _side.copyWith(top: 16, bottom: bottom),
+                sliver: SliverToBoxAdapter(child: _footer(context)),
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
+
+  /// [papers] as cards, a top pick as a big one.
+  Widget _cards(BuildContext context, List<FeedPaperOut> papers) =>
+      SliverPadding(
+        padding: _side.add(const EdgeInsets.only(top: 8)),
+        sliver: SliverList.separated(
+          itemCount: papers.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 16),
+          itemBuilder: (context, i) => PaperCard(
+            paper: papers[i],
+            now: vm.now(),
+            drawers: vm.drawersOf(papers[i]),
+            onTap: () => _open(context, papers[i]),
+          ),
+        ),
+      );
+
+  /// The title of the section that opens the feed, in honey.
+  Widget _leadHeading(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        'Top picks for you',
+        style: theme.textTheme.bodyMedium!.copyWith(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+          color: theme.colorScheme.tertiary,
+        ),
+      ),
+    );
+  }
+
+  /// The mockups' side margin.
+  static const _side = EdgeInsets.symmetric(horizontal: 20);
+
+  /// Why the feed has no paper: loading, failed, or nothing to show yet.
+  Widget _emptyState() {
+    if (vm.error != null) return _networkError(onRetry: vm.refresh);
+    if (vm.loading) return const EmptyState.loading();
+    if (vm.frozen) {
+      return EmptyState(
+        icon: DrawerStatus.frozen.icon,
+        title: 'This drawer is frozen',
+        message: 'Your plan includes fewer drawers.',
+        neutral: true,
+      );
+    }
+    if (vm.reading) {
+      return EmptyState(
+        icon: DrawerStatus.pending.icon,
+        title: DrawerStatus.pending.label,
+        message: 'This page updates by itself.',
+      );
+    }
+    return const EmptyState(
+      icon: Icons.inbox_outlined,
+      title: 'No papers yet',
+      message: 'New papers arrive every morning.',
+      neutral: true,
+    );
+  }
+
+  Widget _networkError({required VoidCallback onRetry}) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const MessageBanner.network(),
+      const SizedBox(height: 12),
+      ButineButton.secondary(label: 'Retry', onPressed: onRetry),
+    ],
+  );
 
   /// Back to All once the drawer is deleted: its pill and papers are gone.
   Future<void> _openDrawer(BuildContext context, DrawerOut drawer) async {
@@ -120,68 +221,30 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  /// The selected drawer's prompt, or how many drawers All gathers.
-  Widget _header(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Text(
-        vm.selected?.prompt ?? '${vm.drawers.length} drawers',
-        style: theme.textTheme.bodyMedium!.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-
   /// Below the last paper: what comes next, or why nothing does.
   Widget _footer(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final muted = theme.textTheme.bodyMedium!.copyWith(
-      color: colors.onSurfaceVariant,
-    );
-    final Widget child;
-    if (vm.error != null) {
-      child = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (vm.error != null) return _networkError(onRetry: vm.retry);
+    if (vm.loading) {
+      return const Padding(
+        padding: EdgeInsets.all(8),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!vm.done) return const SizedBox(height: 48);
+    final meta = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            color: colors.errorContainer,
-            child: Text(
-              'Could not reach Butine. Check your connection and try again.',
-              style: TextStyle(color: colors.onErrorContainer),
-            ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: vm.papers.isEmpty ? vm.refresh : vm.loadMore,
-            child: const Text('Retry'),
+          Icon(Icons.done_all, size: 20, color: meta),
+          const SizedBox(width: 4),
+          Text(
+            "That's all for now",
+            style: TextStyle(fontSize: 14, color: meta),
           ),
         ],
-      );
-    } else if (vm.loading) {
-      child = const Center(child: CircularProgressIndicator());
-    } else if (vm.papers.isEmpty) {
-      child = Text(
-        vm.frozen
-            ? 'This drawer is frozen. Your plan includes fewer drawers.'
-            : vm.reading
-            ? 'Butine is reading the latest papers…'
-            : 'No papers yet',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.bodyLarge,
-      );
-    } else if (vm.done) {
-      child = Text(
-        "That's all for now",
-        textAlign: TextAlign.center,
-        style: muted,
-      );
-    } else {
-      return const SizedBox(height: 48);
-    }
-    return Padding(padding: const EdgeInsets.all(24), child: child);
+      ),
+    );
   }
 }

@@ -18,9 +18,14 @@ class NewDrawerViewModel extends ChangeNotifier {
   bool saving = false;
   Object? error;
 
+  /// Once the plan's drawer limit is reached, trying again cannot succeed.
   bool get canSubmit {
     final n = name.trim().length, t = prompt.trim().length;
-    return n >= 1 && n <= maxNameLength && t >= 1 && t <= maxPromptLength;
+    return n >= 1 &&
+        n <= maxNameLength &&
+        t >= 1 &&
+        t <= maxPromptLength &&
+        error is! DrawerLimitReached;
   }
 
   /// Field setters go through here so the Create button follows them.

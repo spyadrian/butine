@@ -39,6 +39,7 @@ void main() {
         'text on card': (s.onSurface, s.surfaceContainerLow),
         'metadata on card': (s.onSurfaceVariant, s.surfaceContainerLow),
         'drawer tag on its tint': (s.onTertiaryContainer, s.tertiaryContainer),
+        'text on selected': (s.onInverseSurface, s.inverseSurface),
         'error on background': (s.error, s.surface),
         'text on error': (s.onError, s.error),
         'error on its tint': (s.onErrorContainer, s.errorContainer),

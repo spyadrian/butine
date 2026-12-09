@@ -1,101 +1,120 @@
 import 'package:flutter/material.dart';
 
 import '../../data/api/butine_api.dart';
-import '../core/drawer_icons.dart';
+import '../core/components.dart';
+import '../core/date_format.dart';
 import '../core/theme.dart';
+import '../paper/drawer_tag.dart';
+import '../paper/key_figures.dart';
+import '../paper/paper_display.dart';
 
+/// A paper of a list: its kicker, its headline (the title until it has
+/// one), then how long ago it came out.
+/// A top pick is a big card: it adds its key figures, the original title,
+/// the authors and the drawers that kept it (design/mockups/feed.html).
+/// The feed and a drawer's « Latest papers » both use it.
 class PaperCard extends StatelessWidget {
   const PaperCard({
     super.key,
     required this.paper,
-    this.drawers = const [],
-    this.isNew = false,
+    this.now,
     this.onTap,
-  });
+    this.drawers = const [],
+  }) : _alwaysSmall = false;
+
+  /// A small card even for a top pick: a drawer's « Latest papers »
+  /// (design/mockups/drawer.html).
+  const PaperCard.small({super.key, required this.paper, this.now, this.onTap})
+    : drawers = const [],
+      _alwaysSmall = true;
 
   final FeedPaperOut paper;
 
-  /// The drawers that kept it, named under the date.
+  /// The clock the date is counted from; the current time if null.
+  final DateTime? now;
+
+  /// Opens the paper.
+  final VoidCallback? onTap;
+
+  /// The drawers that kept it, named on a big card.
   final List<DrawerOut> drawers;
 
-  /// Arrived since the last open: a honey dot before the source.
-  final bool isNew;
-
-  final VoidCallback? onTap;
+  final bool _alwaysSmall;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final meta = theme.textTheme.bodySmall!.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+    final s = theme.colorScheme;
+    final big = paper.topPick && !_alwaysSmall;
+    final kicker = paper.kicker;
+    final original = paper.originalTitle;
+    final gap = SizedBox(height: big ? 8 : 5);
+    final meta = Text(
+      [
+        relativeDate(paper.date, now: now ?? DateTime.now()),
+        if (paper.hasCode.asBoolean ?? false) 'Code available',
+        if (big && paper.authors.isNotEmpty) paper.shortAuthors,
+      ].join(' · '),
+      maxLines: big ? 1 : null,
+      overflow: big ? TextOverflow.ellipsis : null,
+      style: TextStyle(fontSize: 13, color: s.onSurfaceVariant),
     );
-    // Some bioRxiv items have no publication date: fall back to when Butine read them.
-    final date = paper.publishedAt.asString ?? paper.fetchedAt;
-    return InkWell(
+    return ButineCard(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              paper.title,
-              style: theme.textTheme.titleMedium!.copyWith(
-                fontFamily: paperFontFamily,
-                fontWeight: FontWeight.w600,
-              ),
+      padding: big
+          ? const EdgeInsets.fromLTRB(18, 18, 18, 14)
+          : const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (kicker != null) ...[Kicker(kicker), gap],
+          Text(
+            paper.displayTitle,
+            style: TextStyle(
+              fontFamily: paperFontFamily,
+              fontSize: big ? 22 : 17,
+              height: big ? 1.25 : 1.3,
+              letterSpacing: big ? -0.2 : null,
+              fontWeight: FontWeight.w600,
+              color: s.onSurface,
             ),
-            const SizedBox(height: 4),
-            Text(
-              paper.authors.join(', '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: meta,
+          ),
+          gap,
+          if (big && paper.keyFigures.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: KeyFigures(paper.keyFigures, onCard: true),
             ),
-            Row(
-              children: [
-                if (isNew) ...[
-                  Semantics(
-                    label: 'New',
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: newSignalColor(theme.colorScheme),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Expanded(
-                  child: Text(
-                    '${paper.source} · '
-                    '${MaterialLocalizations.of(context).formatMediumDate(date)}',
-                    style: meta,
-                  ),
-                ),
-              ],
-            ),
-            if (drawers.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 12,
-                children: [
-                  for (final d in drawers)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(drawerIcon(d.icon), size: 16, color: meta.color),
-                        const SizedBox(width: 4),
-                        Text(d.name, style: meta),
-                      ],
-                    ),
-                ],
-              ),
-            ],
+            gap,
           ],
-        ),
+          if (big && original != null) ...[
+            Text(
+              original,
+              style: TextStyle(
+                fontFamily: paperFontFamily,
+                fontSize: 13,
+                height: 1.4,
+                color: s.onSurfaceVariant,
+              ),
+            ),
+            gap,
+          ],
+          if (big)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Row(
+                children: [
+                  Expanded(child: meta),
+                  for (final d in drawers) ...[
+                    const SizedBox(width: 8),
+                    DrawerTag(d),
+                  ],
+                ],
+              ),
+            )
+          else
+            meta,
+        ],
       ),
     );
   }

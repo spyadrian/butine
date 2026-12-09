@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/api/butine_api.dart';
-import '../core/drawer_icons.dart';
+import '../core/components.dart';
 import '../core/theme.dart';
+import 'drawer_tag.dart';
+import 'key_figures.dart';
+import 'paper_display.dart';
 
-/// One paper in full, from the card's data: no network call.
+/// One paper in full, from the card's data: no network call. Its headline
+/// leads, the original title under it; the title alone until it has one.
+/// A top pick shows its key figures under the titles
+/// (design/mockups/paper.html).
 class PaperScreen extends StatelessWidget {
   const PaperScreen({
     super.key,
@@ -25,66 +31,121 @@ class PaperScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final meta = theme.textTheme.bodyMedium!.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final date = paper.publishedAt.asString ?? paper.fetchedAt;
-    // "arXiv — Computer Science" → "arXiv"
-    final site = paper.source.split(' — ').first;
+    final s = theme.colorScheme;
+    final ui = theme.textTheme.bodyMedium!;
+    final meta = ui.copyWith(fontSize: 13, color: s.onSurfaceVariant);
+    final kicker = paper.kicker;
+    final original = paper.originalTitle;
     return Scaffold(
-      appBar: AppBar(),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          Text(
-            paper.title,
-            style: theme.textTheme.headlineSmall!.copyWith(
-              fontFamily: paperFontFamily,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(paper.authors.join(', '), style: meta),
-          const SizedBox(height: 4),
-          Text(
-            '${paper.source} · '
-            '${MaterialLocalizations.of(context).formatMediumDate(date)}',
-            style: meta,
-          ),
-          if (drawers.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 4,
+      backgroundColor: s.surface,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Row(
               children: [
-                for (final d in drawers)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(drawerIcon(d.icon), size: 18, color: meta.color),
-                      const SizedBox(width: 4),
-                      Text(d.name, style: meta),
-                    ],
-                  ),
+                RoundIconButton(
+                  icon: Icons.arrow_back_ios_new,
+                  semanticLabel: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                const Spacer(),
+                // Shown, not built yet (spec: Save and Share do nothing).
+                const RoundIconButton(
+                  icon: Icons.bookmark_border,
+                  semanticLabel: 'Save',
+                  onPressed: null,
+                ),
+                const SizedBox(width: 10),
+                const RoundIconButton(
+                  icon: Icons.ios_share,
+                  semanticLabel: 'Share',
+                  onPressed: null,
+                ),
               ],
             ),
-          ],
-          const SizedBox(height: 20),
-          Text(
-            paper.abstract2,
-            style: theme.textTheme.bodyLarge!.copyWith(
-              fontFamily: paperFontFamily,
-              height: 1.6,
+            const SizedBox(height: 16),
+            if (kicker != null) ...[Kicker(kicker), const SizedBox(height: 8)],
+            Text(
+              paper.displayTitle,
+              style: ui.copyWith(
+                fontFamily: paperFontFamily,
+                fontWeight: FontWeight.w600,
+                fontSize: 28,
+                height: 1.22,
+                letterSpacing: -0.3,
+                color: s.onSurface,
+              ),
             ),
-          ),
-        ],
+            if (original != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                original,
+                style: ui.copyWith(
+                  fontFamily: paperFontFamily,
+                  fontSize: 15,
+                  height: 1.4,
+                  color: s.onSurfaceVariant,
+                ),
+              ),
+            ],
+            // Only a top pick has key figures (spec).
+            if (paper.topPick && paper.keyFigures.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              KeyFigures(paper.keyFigures),
+            ],
+            const SizedBox(height: 16),
+            Text(paper.authors.join(', '), style: meta),
+            const SizedBox(height: 6),
+            Text(
+              '${paper.source} · '
+              '${MaterialLocalizations.of(context).formatShortDate(paper.date)}',
+              style: meta,
+            ),
+            if (drawers.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [for (final d in drawers) DrawerTag(d)],
+              ),
+            ],
+            const SizedBox(height: 24),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                'ABSTRACT',
+                style: meta.copyWith(
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              paper.abstract2,
+              style: ui.copyWith(
+                fontFamily: paperFontFamily,
+                fontSize: 17,
+                height: 1.6,
+                color: s.onSurface,
+              ),
+            ),
+          ],
+        ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton(
-            onPressed: () => openLink(Uri.parse(paper.link)),
-            child: Text('Read on $site'),
+      bottomNavigationBar: ColoredBox(
+        color: s.surface,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: ButineButton.primary(
+              label: 'Read on arXiv',
+              trailingIcon: Icons.open_in_new,
+              onPressed: () => openLink(Uri.parse(paper.link)),
+            ),
           ),
         ),
       ),
