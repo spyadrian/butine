@@ -199,10 +199,7 @@ class _FeedScreenState extends State<FeedScreen> {
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const MessageBanner.error(
-        text: 'Could not reach Butine. Check your connection and try again.',
-        icon: Icons.wifi_off,
-      ),
+      const MessageBanner.network(),
       const SizedBox(height: 12),
       ButineButton.secondary(label: 'Retry', onPressed: onRetry),
     ],

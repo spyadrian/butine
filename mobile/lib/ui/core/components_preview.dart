@@ -113,10 +113,7 @@ Widget lightPillsPreview() => _on(lightTheme, _pills());
 Widget darkPillsPreview() => _on(darkTheme, _pills());
 
 List<Widget> _banners() => const [
-  MessageBanner.error(
-    icon: Icons.wifi_off,
-    text: 'Could not reach Butine. Check your connection and try again.',
-  ),
+  MessageBanner.network(),
   MessageBanner.info(
     text: "You've reached your plan's drawer limit. Delete a drawer to make room.",
   ),
@@ -219,11 +216,7 @@ Widget _sheet(ThemeData theme) => Theme(
       child: ButineSheet(
         title: 'Delete “Hardware”?',
         children: [
-          const MessageBanner.error(
-            icon: Icons.wifi_off,
-            text:
-                'Could not reach Butine. Check your connection and try again.',
-          ),
+          const MessageBanner.network(),
           ButineButton.destructive(label: 'Retry', onPressed: () {}),
           ButineButton.secondary(label: 'Cancel', onPressed: () {}),
         ],

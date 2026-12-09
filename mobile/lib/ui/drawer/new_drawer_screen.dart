@@ -150,12 +150,7 @@ class _NewDrawerScreenState extends State<NewDrawerScreen> {
                                 "You've reached your plan's drawer limit. "
                                 'Delete a drawer to make room.',
                           )
-                        : const MessageBanner.error(
-                            icon: Icons.wifi_off,
-                            text:
-                                'Could not reach Butine. Check your '
-                                'connection and try again.',
-                          ),
+                        : const MessageBanner.network(),
                     const SizedBox(height: 10),
                   ],
                   ButineButton.primary(

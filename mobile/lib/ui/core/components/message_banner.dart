@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+/// What every screen says when the server can't be reached.
+const networkErrorText =
+    'Could not reach Butine. Check your connection and try again.';
+
 /// A message in a rounded box, always an icon with a text (BRAND.md):
 /// an error on its tint, or an information on a card.
 class MessageBanner extends StatelessWidget {
@@ -8,6 +12,12 @@ class MessageBanner extends StatelessWidget {
     required this.text,
     this.icon = Icons.error_outline,
   }) : _error = true;
+
+  /// The server can't be reached: [networkErrorText], offline icon.
+  const MessageBanner.network({super.key})
+    : text = networkErrorText,
+      icon = Icons.wifi_off,
+      _error = true;
 
   const MessageBanner.info({
     super.key,

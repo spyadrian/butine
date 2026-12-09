@@ -7,9 +7,6 @@ import '../feed/paper_card.dart';
 import '../paper/paper_screen.dart';
 import 'drawer_view_model.dart';
 
-const _networkError =
-    'Could not reach Butine. Check your connection and try again.';
-
 /// One drawer: its state, its prompt, its latest papers, and Delete
 /// (design/mockups/drawer.html). Pops with true once deleted.
 class DrawerScreen extends StatelessWidget {
@@ -112,7 +109,7 @@ class DrawerScreen extends StatelessWidget {
     }
     if (viewModel.latestError != null) {
       return [
-        const MessageBanner.error(text: _networkError, icon: Icons.wifi_off),
+        const MessageBanner.network(),
         ButineButton.secondary(label: 'Retry', onPressed: viewModel.loadLatest),
       ];
     }
@@ -150,10 +147,7 @@ class DrawerScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (failed)
-                  const MessageBanner.error(
-                    text: _networkError,
-                    icon: Icons.wifi_off,
-                  )
+                  const MessageBanner.network()
                 else
                   Text(
                     'Its papers leave your feed.',
