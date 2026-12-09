@@ -27,18 +27,15 @@ def read_top_picks(
     """Read up to `limit` top picks, newest first.
 
     With `full_text`, each one's HTML version is fetched through `client` and kept in memory
-    only; a paper without one is marked read, without key figures. Without it, the LLM reads
-    the abstract alone. Each reading is committed at once, so a failure (by arXiv or the LLM)
+    only; a paper without one is read from its abstract. Without it, the LLM reads the
+    abstract alone. Each reading is committed at once, so a failure (by arXiv or the LLM)
     keeps those already read; an answer off format leaves the paper for next pass, up to
     OFF_FORMAT_LIMIT of them.
     """
 
     def read(external_id: str, title: str, abstract: str) -> dict | None:
         values: dict = {"top_pick_read_at": datetime.now(UTC)}
-        text = read_full_text(client, external_id) if full_text else None
-        if full_text and text is None:
-            values["key_figures"] = []  # no HTML version: nothing more to learn
-            return values
+        text = read_full_text(client, external_id) if full_text else None  # None: no HTML
         reading = llm.read_top_pick(title, abstract, text)
         if reading is None:
             return None

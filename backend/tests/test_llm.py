@@ -10,6 +10,8 @@ from app.services.llm import (
     FULL_TEXT_MAX_LENGTH,
     HEADLINE_MAX_LENGTH,
     HEADLINE_TARGET_LENGTH,
+    KEY_FIGURE_LABEL_MAX_LENGTH,
+    KEY_FIGURE_LABEL_TARGET_LENGTH,
     ClaudeLLM,
     KeyFigure,
     TopPickReading,
@@ -175,18 +177,64 @@ def test_reads_the_abstract_alone_when_given_no_full_text():
 
 
 @pytest.mark.parametrize(
+    "figure",
+    [
+        {"value": "", "label": "accuracy"},
+        {"value": "12%", "label": "  "},
+        {"value": "fast", "label": "speed"},  # no number
+        {"value": "1" * 17, "label": "too long a value"},
+        {"value": "12%", "label": "x" * 41},
+        "12%",
+    ],
+)
+def test_drops_a_key_figure_off_format_and_keeps_the_rest_of_the_reading(figure):
+    good = {"value": "93.4%", "label": "top-1 accuracy"}
+    api = FakeAnthropic(
+        message(reading(key_figures=[figure, good], first_author_affiliation="MIT", code="yes"))
+    )
+
+    result = api.llm().read_top_pick("T", "A", "Text.")
+
+    assert result == TopPickReading(
+        key_figures=[KeyFigure(value="93.4%", label="top-1 accuracy")],
+        affiliation="MIT",
+        has_code=True,
+    )
+
+
+def test_keeps_the_first_two_key_figures():
+    figures = [{"value": f"{n}%", "label": f"figure {n}"} for n in range(3)]
+    api = FakeAnthropic(message(reading(key_figures=figures)))
+
+    result = api.llm().read_top_pick("T", "A", "Text.")
+
+    assert result.key_figures == [KeyFigure("0%", "figure 0"), KeyFigure("1%", "figure 1")]
+
+
+def test_drops_an_affiliation_too_long_and_keeps_the_rest_of_the_reading():
+    api = FakeAnthropic(message(reading(first_author_affiliation="x" * 201, code="no")))
+
+    result = api.llm().read_top_pick("T", "A", "Text.")
+
+    assert result == TopPickReading(key_figures=[], affiliation=None, has_code=False)
+
+
+def test_asks_for_shorter_key_figure_labels_than_it_accepts():
+    # Haiku overshoots the length it is given, as with headlines.
+    api = FakeAnthropic(message(reading()))
+
+    api.llm().read_top_pick("T", "A", "Text.")
+
+    assert f"(at most {KEY_FIGURE_LABEL_TARGET_LENGTH} characters" in api.requests[0]["system"]
+    assert KEY_FIGURE_LABEL_TARGET_LENGTH < KEY_FIGURE_LABEL_MAX_LENGTH
+
+
+@pytest.mark.parametrize(
     "reply",
     [
-        message(reading(key_figures=[{"value": f"{n}%", "label": "x"} for n in range(3)])),
-        message(reading(key_figures=[{"value": "", "label": "accuracy"}])),
-        message(reading(key_figures=[{"value": "12%", "label": "  "}])),
-        message(reading(key_figures=[{"value": "fast", "label": "speed"}])),  # no number
-        message(reading(key_figures=[{"value": "1" * 17, "label": "too long a value"}])),
-        message(reading(key_figures=[{"value": "12%", "label": "x" * 41}])),
-        message(reading(key_figures=["12%"])),
+        message(reading(key_figures="12%")),
         message(reading(code="maybe")),
         message(reading(first_author_affiliation=3)),
-        message(reading(first_author_affiliation="x" * 201)),
         message({"key_figures": []}),
         message("not json"),
         message(reading(), stop_reason="max_tokens"),

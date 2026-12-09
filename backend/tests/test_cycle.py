@@ -364,7 +364,7 @@ def test_a_top_pick_is_read_once(session):
     assert len(arxiv.html_reads()) == 1
 
 
-def test_a_top_pick_without_html_version_is_marked_read_without_key_figures(session):
+def test_a_top_pick_without_html_version_is_read_from_its_abstract(session):
     add_source(session, "cs")
     add_drawer(session)
     arxiv = FakeArxiv()
@@ -374,8 +374,9 @@ def test_a_top_pick_without_html_version_is_marked_read_without_key_figures(sess
     cycle = run_cycle(session, arxiv.client(), FakeEmbedder(), llm)
 
     assert cycle.errors == 0
-    assert llm.read == []
-    assert readings(session) == {"PDF only": ([], None, None, True)}
+    assert arxiv.html_reads() == ["/html/2410.1v1"]
+    assert llm.read == [("PDF only", None)]
+    assert readings(session) == {"PDF only": (STORED_KEY_FIGURES, "ETH Zurich", True, True)}
 
 
 def test_a_top_pick_with_no_telling_number_is_kept_without_key_figures(session):

@@ -6,9 +6,9 @@ La lecture est limitée aux top picks parce que le volume reste faible : lire le
 
 ## Considered Options
 
-- **Extraire depuis l'abstract seul** : écarté comme choix de départ, gardé comme repli. C'est ce que devient la lecture si la vérification juridique refuse l'usage du texte complet.
+- **Extraire depuis l'abstract seul** : écarté comme choix de départ, gardé comme repli. C'est ce que devient la lecture si la vérification juridique refuse l'usage du texte complet, et celle d'un paper sans version HTML.
 
 ## Consequences
 
 - Les conditions d'utilisation d'arXiv autorisent de récupérer le contenu des e-prints « for your own personal use, or for research purposes » et interdisent de le stocker ou de le resservir. L'usage commercial du texte complet n'est donc pas acquis : il rejoint la vérification du ticket 07 du backlog et bloque la publication sur les stores, pas le développement.
-- Un paper sans version HTML reste un top pick, sans key figures.
+- Un paper sans version HTML est lu depuis son abstract : ses key figures, quand il en a, sont celles de l'abstract, et son affiliation reste celle des métadonnées si l'abstract ne la donne pas.
