@@ -14,12 +14,15 @@ import anthropic
 
 MODEL = "claude-haiku-5-5"
 HEADLINE_MAX_LENGTH = 90  # characters, to read on a phone in place of the title
+# The length the model is asked for. Haiku overshoots any length it is given (asked for 90 it
+# writes about 130), so it is asked for less than the headline may have.
+HEADLINE_TARGET_LENGTH = 70
 
 HEADLINE_INSTRUCTIONS = f"""\
 You write the headline of a scientific paper for a reader who follows its field but has not
 read it. The headline replaces the paper's title in their morning feed.
 
-- One sentence in plain English, at most {HEADLINE_MAX_LENGTH} characters.
+- One sentence in plain English, at most {HEADLINE_TARGET_LENGTH} characters.
 - State the result: what the paper finds, shows or builds, not what it is about.
 - No superlatives and no hype ("breakthrough", "first", "best", "revolutionary").
 - Use only numbers that appear in the abstract; never round, combine or invent one.
@@ -141,6 +144,15 @@ def _top_pick_reading(output: dict) -> TopPickReading | None:
     )
 
 
+def _headline(output: dict | None) -> str | None:
+    """The headline in the model's answer, of any length, or None when it is off format."""
+    headline = (output or {}).get("headline")
+    if not isinstance(headline, str):
+        return None
+    headline = headline.strip()
+    return headline if headline and "\n" not in headline else None
+
+
 def _paper(title: str, abstract: str) -> str:
     """The paper as both operations show it to the model."""
     return f"Title: {title}\n\nAbstract: {abstract}"
@@ -152,13 +164,13 @@ class ClaudeLLM:
     def __init__(self, client: anthropic.Anthropic):
         self.client = client
 
-    def _structured(self, instructions: str, content: str, schema: dict) -> dict | None:
-        """The model's JSON answer to `content`, or None when it is cut short or declined."""
+    def _structured(self, instructions: str, messages: list[dict], schema: dict) -> dict | None:
+        """The model's JSON answer to `messages`, or None when it is cut short or declined."""
         response = self.client.messages.create(
             model=MODEL,
             max_tokens=2048,  # adaptive thinking counts too
             system=instructions,
-            messages=[{"role": "user", "content": content}],
+            messages=messages,
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
         )
         if response.stop_reason != "end_turn":  # max_tokens, refusal: the JSON is not whole
@@ -171,14 +183,22 @@ class ClaudeLLM:
         return output if isinstance(output, dict) else None
 
     def write_headline(self, title: str, abstract: str) -> str | None:
-        output = self._structured(HEADLINE_INSTRUCTIONS, _paper(title, abstract), HEADLINE_SCHEMA)
-        headline = (output or {}).get("headline")
-        if not isinstance(headline, str):
-            return None
-        headline = headline.strip()
-        if not headline or len(headline) > HEADLINE_MAX_LENGTH or "\n" in headline:
-            return None
-        return headline
+        messages = [{"role": "user", "content": _paper(title, abstract)}]
+        output = self._structured(HEADLINE_INSTRUCTIONS, messages, HEADLINE_SCHEMA)
+        headline = _headline(output)
+        if headline is None or len(headline) <= HEADLINE_MAX_LENGTH:
+            return headline
+        # Too long, the usual miss: asked once for a shorter one, told by how much.
+        messages += [
+            {"role": "assistant", "content": json.dumps(output)},
+            {
+                "role": "user",
+                "content": f"That headline is {len(headline)} characters. Write a shorter one, "
+                f"at most {HEADLINE_TARGET_LENGTH} characters.",
+            },
+        ]
+        headline = _headline(self._structured(HEADLINE_INSTRUCTIONS, messages, HEADLINE_SCHEMA))
+        return headline if headline is not None and len(headline) <= HEADLINE_MAX_LENGTH else None
 
     def read_top_pick(
         self, title: str, abstract: str, full_text: str | None
@@ -186,5 +206,7 @@ class ClaudeLLM:
         content = _paper(title, abstract)
         if full_text is not None:
             content += f"\n\nFull text:\n{full_text[:FULL_TEXT_MAX_LENGTH]}"
-        output = self._structured(TOP_PICK_INSTRUCTIONS, content, TOP_PICK_SCHEMA)
+        output = self._structured(
+            TOP_PICK_INSTRUCTIONS, [{"role": "user", "content": content}], TOP_PICK_SCHEMA
+        )
         return _top_pick_reading(output) if output is not None else None
