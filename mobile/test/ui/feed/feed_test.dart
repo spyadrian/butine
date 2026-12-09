@@ -57,6 +57,9 @@ class FakeFeedRepository implements FeedRepository {
   /// When set, pages wait for it: lets a test see the loading state.
   Completer<void>? gate;
 
+  /// When set, the papers served, in this order, in place of paper(i).
+  List<FeedPaperOut>? served;
+
   @override
   Future<List<FeedPaperOut>> page({
     required int offset,
@@ -68,6 +71,12 @@ class FakeFeedRepository implements FeedRepository {
     drawerIds.add(drawerId);
     await gate?.future;
     if (failure != null) throw failure!;
+    if (served case final served?) {
+      return served.sublist(
+        offset.clamp(0, served.length),
+        (offset + feedPageSize).clamp(0, served.length),
+      );
+    }
     final end = (offset + feedPageSize).clamp(0, total + shift);
     return [for (var i = offset; i < end; i++) paper(i - shift)];
   }
@@ -91,6 +100,18 @@ final threeDrawers = [
   drawer(DrawerStatus.ready, id: 2, name: 'Solar'),
   drawer(DrawerStatus.pending, id: 3, name: 'Robots'),
 ];
+
+/// paper(i) as the server serves it: a top pick, in the lead section or not.
+FeedPaperOut served(int i, {bool topPick = false, bool lead = false}) =>
+    FeedPaperOut.fromJson({
+      ...paper(i).toJson(),
+      'headline': 'Headline $i',
+      'top_pick': topPick || lead,
+      'lead': lead,
+      'key_figures': [
+        if (topPick || lead) {'value': '$i×', 'label': 'faster'},
+      ],
+    });
 
 /// Six hours after paper() was published.
 DateTime _clock() => DateTime.utc(2026, 11, 10, 6);
@@ -607,6 +628,85 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(feed.offsets, [0, 0]);
+    });
+  });
+
+  group('top picks', () {
+    /// Tall enough for every card to be built.
+    void tallScreen(WidgetTester tester) {
+      tester.view.physicalSize = const Size(800, 6000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    double top(WidgetTester tester, String text) =>
+        tester.getRect(find.text(text)).top;
+
+    testWidgets('the feed opens on the lead, in the order the server sets', (
+      tester,
+    ) async {
+      tallScreen(tester);
+      final feed = FakeFeedRepository(0)
+        ..served = [
+          served(7, lead: true),
+          served(2, lead: true),
+          served(5),
+          served(1),
+        ];
+      await pumpFeed(tester, feed);
+
+      expect(find.text('Top picks for you'), findsOneWidget);
+      final heading = top(tester, 'Top picks for you');
+      expect(top(tester, 'Headline 7'), greaterThan(heading));
+      expect(top(tester, 'Headline 2'), greaterThan(top(tester, 'Headline 7')));
+      expect(top(tester, 'Headline 5'), greaterThan(top(tester, 'Headline 2')));
+      expect(top(tester, 'Headline 1'), greaterThan(top(tester, 'Headline 5')));
+      // The lead's papers are big cards: their figures and original title.
+      expect(find.text('7×'), findsOneWidget);
+      expect(find.text('Paper 7'), findsOneWidget);
+      expect(find.text('Paper 5'), findsNothing);
+    });
+
+    testWidgets('without a lead paper, there is no section', (tester) async {
+      tallScreen(tester);
+      final feed = FakeFeedRepository(0)..served = [served(5), served(1)];
+      await pumpFeed(tester, feed);
+
+      expect(find.text('Top picks for you'), findsNothing);
+      expect(find.byType(PaperCard), findsNWidgets(2));
+    });
+
+    testWidgets('a top pick out of the lead stays a big card in its place', (
+      tester,
+    ) async {
+      tallScreen(tester);
+      final feed = FakeFeedRepository(0)
+        ..served = [
+          served(7, lead: true),
+          served(5),
+          served(4, topPick: true),
+          served(1),
+        ];
+      await pumpFeed(tester, feed);
+
+      expect(top(tester, 'Headline 4'), greaterThan(top(tester, 'Headline 5')));
+      expect(top(tester, 'Headline 1'), greaterThan(top(tester, 'Headline 4')));
+      expect(find.text('4×'), findsOneWidget);
+      expect(find.text('Paper 4'), findsOneWidget);
+    });
+
+    testWidgets('a big card names its drawers in All', (tester) async {
+      tallScreen(tester);
+      final feed = FakeFeedRepository(0)..served = [served(7, lead: true)];
+      await pumpFeed(tester, feed, drawers: threeDrawers);
+
+      expect(
+        find.descendant(
+          of: find.byType(PaperCard),
+          matching: find.text('Batteries'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

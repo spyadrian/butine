@@ -3,12 +3,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/api/butine_api.dart';
 import '../core/components.dart';
-import '../core/drawer_icons.dart';
 import '../core/theme.dart';
+import 'drawer_tag.dart';
+import 'key_figures.dart';
 import 'paper_kicker.dart';
 
 /// One paper in full, from the card's data: no network call. Its headline
 /// leads, the original title under it; the title alone until it has one
+/// A top pick shows its key figures under the titles
 /// (design/mockups/paper.html).
 class PaperScreen extends StatelessWidget {
   const PaperScreen({
@@ -89,6 +91,11 @@ class PaperScreen extends StatelessWidget {
                 ),
               ),
             ],
+            // Only a top pick has key figures (spec).
+            if (paper.topPick && paper.keyFigures.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              KeyFigures(paper.keyFigures),
+            ],
             const SizedBox(height: 16),
             Text(paper.authors.join(', '), style: meta),
             const SizedBox(height: 6),
@@ -102,7 +109,7 @@ class PaperScreen extends StatelessWidget {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: [for (final d in drawers) _DrawerTag(d)],
+                children: [for (final d in drawers) DrawerTag(d)],
               ),
             ],
             const SizedBox(height: 24),
@@ -141,47 +148,6 @@ class PaperScreen extends StatelessWidget {
               onPressed: () => openLink(Uri.parse(paper.link)),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A drawer that kept the paper: its icon and name on the honey tint.
-class _DrawerTag extends StatelessWidget {
-  const _DrawerTag(this.drawer);
-
-  final DrawerOut drawer;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final s = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: s.tertiaryContainer,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              drawerIcon(drawer.icon),
-              size: 14,
-              color: s.onTertiaryContainer,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              drawer.name,
-              style: theme.textTheme.bodyMedium!.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: s.onTertiaryContainer,
-              ),
-            ),
-          ],
         ),
       ),
     );

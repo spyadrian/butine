@@ -75,6 +75,14 @@ class _FeedScreenState extends State<FeedScreen> {
     final papers = vm.papers;
     // A feed with no paper shows its state in place of the list.
     final state = papers.isEmpty ? _emptyState() : null;
+    final lead = [
+      for (final p in papers)
+        if (p.lead) p,
+    ];
+    final rest = [
+      for (final p in papers)
+        if (!p.lead) p,
+    ];
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         // Near the bottom; a failed page waits for Retry.
@@ -97,24 +105,58 @@ class _FeedScreenState extends State<FeedScreen> {
                 child: Padding(padding: _side, child: state),
               )
             else ...[
-              SliverPadding(
-                padding: _side.add(const EdgeInsets.only(top: 8)),
-                sliver: SliverList.separated(
-                  itemCount: papers.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 16),
-                  itemBuilder: (context, i) => PaperCard(
-                    paper: papers[i],
-                    now: vm.now(),
-                    onTap: () => _open(context, papers[i]),
-                  ),
+              // The server sets the lead and the order: the app sorts nothing.
+              if (lead.isNotEmpty) ...[
+                SliverPadding(
+                  padding: _side.add(const EdgeInsets.only(top: 4, bottom: 8)),
+                  sliver: SliverToBoxAdapter(child: _leadHeading(context)),
                 ),
-              ),
+                _cards(context, lead),
+              ],
+              if (rest.isNotEmpty)
+                SliverPadding(
+                  padding: EdgeInsets.only(top: lead.isEmpty ? 0 : 8),
+                  sliver: _cards(context, rest),
+                ),
               SliverPadding(
                 padding: _side.add(const EdgeInsets.only(top: 16, bottom: 24)),
                 sliver: SliverToBoxAdapter(child: _footer(context)),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  /// [papers] as cards, a top pick as a big one.
+  Widget _cards(BuildContext context, List<FeedPaperOut> papers) =>
+      SliverPadding(
+        padding: _side.add(const EdgeInsets.only(top: 8)),
+        sliver: SliverList.separated(
+          itemCount: papers.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 16),
+          itemBuilder: (context, i) => PaperCard(
+            paper: papers[i],
+            now: vm.now(),
+            drawers: vm.drawersOf(papers[i]),
+            onTap: () => _open(context, papers[i]),
+          ),
+        ),
+      );
+
+  /// The title of the section that opens the feed, in honey.
+  Widget _leadHeading(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        'Top picks for you',
+        style: theme.textTheme.bodyMedium!.copyWith(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+          color: theme.colorScheme.tertiary,
         ),
       ),
     );

@@ -2,10 +2,11 @@ import 'package:butine/data/api/butine_api.dart';
 import 'package:butine/ui/core/components.dart';
 import 'package:butine/ui/core/theme.dart';
 import 'package:butine/ui/feed/paper_card.dart';
+import 'package:butine/ui/paper/key_figures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'feed_test.dart' show paper;
+import 'feed_test.dart' show drawer, paper;
 
 /// paper(0), with what the backend knows of its headline and affiliation.
 FeedPaperOut paperWith({
@@ -19,6 +20,24 @@ FeedPaperOut paperWith({
   'primary_category': primaryCategory,
 });
 
+/// A top pick with a headline, as the worker leaves it once read in full.
+FeedPaperOut topPick({
+  List<Map<String, String>> keyFigures = const [
+    {'value': '4×', 'label': 'less memory'},
+    {'value': '−0.2%', 'label': 'accuracy'},
+  ],
+  bool? hasCode,
+  bool lead = false,
+  int i = 0,
+}) => FeedPaperOut.fromJson({
+  ...paper(i).toJson(),
+  'headline': 'Runs an LLM on an FPGA',
+  'top_pick': true,
+  'lead': lead,
+  'key_figures': keyFigures,
+  'has_code': hasCode,
+});
+
 void main() {
   // paper() was published at midnight UTC on Nov 10.
   final now = DateTime.utc(2026, 11, 10, 6);
@@ -27,11 +46,13 @@ void main() {
     WidgetTester tester,
     FeedPaperOut p, {
     VoidCallback? onTap,
+    List<DrawerOut> drawers = const [],
+    ThemeData? theme,
   }) => tester.pumpWidget(
     MaterialApp(
-      theme: lightTheme,
+      theme: theme ?? lightTheme,
       home: Scaffold(
-        body: PaperCard(paper: p, now: now, onTap: onTap),
+        body: PaperCard(paper: p, now: now, onTap: onTap, drawers: drawers),
       ),
     ),
   );
@@ -112,5 +133,77 @@ void main() {
     await pumpCard(tester, paperWith(primaryCategory: ''));
 
     expect(find.byType(Kicker), findsNothing);
+  });
+
+  group('a top pick is a big card', () {
+    testWidgets('with its key figures, original title, authors and drawer', (
+      tester,
+    ) async {
+      await pumpCard(tester, topPick(), drawers: [drawer(DrawerStatus.ready)]);
+
+      expect(find.text('Runs an LLM on an FPGA'), findsOneWidget);
+      expect(find.text('4×'), findsOneWidget);
+      expect(find.text('less memory'), findsOneWidget);
+      expect(find.text('−0.2%'), findsOneWidget);
+      expect(find.text('accuracy'), findsOneWidget);
+      expect(find.text('Paper 0'), findsOneWidget);
+      expect(find.text('6h ago · Lovelace, Turing'), findsOneWidget);
+      expect(find.text('Batteries'), findsOneWidget);
+    });
+
+    testWidgets('without key figures, it has no block of figures', (
+      tester,
+    ) async {
+      await pumpCard(tester, topPick(keyFigures: const []));
+
+      expect(find.byType(KeyFigures), findsNothing);
+      expect(find.text('Paper 0'), findsOneWidget);
+    });
+
+    testWidgets('says Code available only when the code is published', (
+      tester,
+    ) async {
+      await pumpCard(tester, topPick(hasCode: true));
+      expect(
+        find.text('6h ago · Code available · Lovelace, Turing'),
+        findsOneWidget,
+      );
+
+      await pumpCard(tester, topPick(hasCode: false));
+      expect(find.textContaining('Code available'), findsNothing);
+
+      await pumpCard(tester, topPick());
+      expect(find.textContaining('Code available'), findsNothing);
+    });
+
+    testWidgets('a match that is not a top pick has none of it', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        FeedPaperOut.fromJson({
+          ...topPick().toJson(),
+          'top_pick': false,
+          'key_figures': <Object>[],
+        }),
+        drawers: [drawer(DrawerStatus.ready)],
+      );
+
+      expect(find.text('Paper 0'), findsNothing);
+      expect(find.textContaining('Lovelace'), findsNothing);
+      expect(find.text('Batteries'), findsNothing);
+    });
+
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('readable in the $name theme', (tester) async {
+        await pumpCard(
+          tester,
+          topPick(hasCode: true),
+          drawers: [drawer(DrawerStatus.ready)],
+          theme: theme,
+        );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      });
+    }
   });
 }

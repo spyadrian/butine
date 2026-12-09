@@ -2,13 +2,14 @@ import 'package:butine/data/api/butine_api.dart';
 import 'package:butine/ui/core/components.dart';
 import 'package:butine/ui/core/theme.dart';
 import 'package:butine/ui/feed/paper_card.dart';
+import 'package:butine/ui/paper/key_figures.dart';
 import 'package:butine/ui/paper/paper_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../feed/feed_test.dart'
     show FakeFeedRepository, drawer, paper, pumpFeed;
-import '../feed/paper_card_test.dart' show paperWith;
+import '../feed/paper_card_test.dart' show paperWith, topPick;
 
 const longAbstract =
     'Running large language models on edge devices is limited less by '
@@ -179,9 +180,46 @@ void main() {
     expect(opened, [Uri.parse('https://arxiv.org/abs/p0')]);
   });
 
+  testWidgets('a top pick shows its key figures under the original title', (
+    tester,
+  ) async {
+    await pumpPaper(tester, topPick());
+
+    expect(find.text('4×'), findsOneWidget);
+    expect(find.text('less memory'), findsOneWidget);
+    expect(find.text('−0.2%'), findsOneWidget);
+    expect(find.text('accuracy'), findsOneWidget);
+    final title = tester.getRect(find.text('Paper 0'));
+    final figures = tester.getRect(find.byType(KeyFigures));
+    expect(figures.top, greaterThan(title.bottom));
+  });
+
+  testWidgets('another match has no block of key figures', (tester) async {
+    await pumpPaper(
+      tester,
+      FeedPaperOut.fromJson({...topPick().toJson(), 'top_pick': false}),
+    );
+
+    expect(find.byType(KeyFigures), findsNothing);
+    expect(find.text('4×'), findsNothing);
+  });
+
+  testWidgets('a top pick without key figures has no block of them', (
+    tester,
+  ) async {
+    await pumpPaper(tester, topPick(keyFigures: const []));
+
+    expect(find.byType(KeyFigures), findsNothing);
+  });
+
   for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
     testWidgets('readable in the $name theme', (tester) async {
       await pumpPaper(tester, paper(0), theme: theme);
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+
+    testWidgets('a top pick is readable in the $name theme', (tester) async {
+      await pumpPaper(tester, topPick(), theme: theme);
       await expectLater(tester, meetsGuideline(textContrastGuideline));
     });
   }
