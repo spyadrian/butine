@@ -7,6 +7,7 @@ import 'package:butine/ui/drawer/drawer_screen.dart';
 import 'package:butine/ui/drawer/drawer_view_model.dart';
 import 'package:butine/ui/feed/feed_screen.dart';
 import 'package:butine/ui/feed/feed_view_model.dart';
+import 'package:butine/ui/feed/nav_bar.dart';
 import 'package:butine/ui/feed/paper_card.dart';
 import 'package:butine/ui/paper/paper_screen.dart';
 import 'package:flutter/material.dart';
@@ -505,27 +506,34 @@ void main() {
           .widgetList<Pill>(find.byType(Pill))
           .map((p) => p.label);
       expect(labels, ['All', 'Batteries', 'Solar', 'Robots']);
-      expect(find.text('3 drawers'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('New drawer'));
       await tester.pumpAndSettle();
       expect(find.text('New drawer screen'), findsOneWidget);
     });
 
-    testWidgets('a pill filters the feed and shows its prompt', (tester) async {
+    testWidgets('a pill filters the feed', (tester) async {
       final feed = FakeFeedRepository(2);
       await pumpFeed(tester, feed, drawers: threeDrawers);
 
       await tester.tap(find.widgetWithText(Pill, 'Solar'));
       await tester.pumpAndSettle();
       expect(feed.drawerIds.last, 2);
-      expect(find.text('Prompt of Solar'), findsOneWidget);
-      expect(find.text('3 drawers'), findsNothing);
 
       await tester.tap(find.widgetWithText(Pill, 'All'));
       await tester.pumpAndSettle();
       expect(feed.drawerIds.last, isNull);
-      expect(find.text('3 drawers'), findsOneWidget);
+    });
+
+    testWidgets('no line under the pills: no prompt, no drawer count', (
+      tester,
+    ) async {
+      await pumpFeed(tester, FakeFeedRepository(2), drawers: threeDrawers);
+      expect(find.text('3 drawers'), findsNothing);
+
+      await tester.tap(find.widgetWithText(Pill, 'Solar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Prompt of Solar'), findsNothing);
     });
 
     testWidgets(
@@ -548,9 +556,55 @@ void main() {
         expect(find.byType(FeedScreen), findsOneWidget);
         expect(find.widgetWithText(Pill, 'Solar'), findsNothing);
         expect(feed.drawerIds.last, isNull);
-        expect(find.text('2 drawers'), findsOneWidget);
+        expect(find.text('All'), findsNWidgets(2)); // the title and its pill
       },
     );
+  });
+
+  group('layout', () {
+    testWidgets('the header and the pills scroll away with the papers', (
+      tester,
+    ) async {
+      await pumpFeed(tester, FakeFeedRepository(20), drawers: threeDrawers);
+      final date = find.text('Tuesday, November 10');
+      final pill = find.widgetWithText(Pill, 'Solar');
+      final dateTop = tester.getTopLeft(date).dy;
+      final pillTop = tester.getTopLeft(pill).dy;
+
+      await tester.drag(feedList, const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(date).dy, lessThan(dateTop - 50));
+      expect(tester.getTopLeft(pill).dy, lessThan(pillTop - 50));
+    });
+
+    testWidgets('the nav bar never hides the last card nor the end line', (
+      tester,
+    ) async {
+      final feed = FakeFeedRepository(20);
+      await pumpFeed(tester, feed);
+      await tester.fling(feedList, const Offset(0, -2000), 3000);
+      await tester.pumpAndSettle();
+
+      final barTop = tester.getTopLeft(find.byType(FeedNavBar)).dy;
+      expect(tester.getBottomLeft(find.text('Paper 19')).dy, lessThan(barTop));
+      expect(
+        tester.getBottomLeft(find.text("That's all for now")).dy,
+        lessThan(barTop),
+      );
+    });
+
+    testWidgets('the nav bar never hides the next page error', (tester) async {
+      final feed = FakeFeedRepository(70);
+      await pumpFeed(tester, feed);
+      feed.failure = http.ClientException('offline');
+      await tester.scrollUntilVisible(retry, 500, scrollable: feedList);
+      await tester.pumpAndSettle();
+      await tester.fling(feedList, const Offset(0, -2000), 3000);
+      await tester.pumpAndSettle();
+
+      final barTop = tester.getTopLeft(find.byType(FeedNavBar)).dy;
+      expect(tester.getBottomLeft(retry).dy, lessThan(barTop));
+    });
   });
 
   group('screen', () {

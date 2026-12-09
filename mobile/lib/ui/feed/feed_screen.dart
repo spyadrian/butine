@@ -38,41 +38,48 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // The bar floats over the papers, as in the mockups.
+      extendBody: true,
       bottomNavigationBar: const FeedNavBar(),
       body: SafeArea(
         bottom: false,
         child: ListenableBuilder(
           listenable: vm,
-          builder: (context, _) => Column(
-            children: [
-              const SizedBox(height: 12),
-              FeedHeader(today: vm.now(), title: vm.selected?.name ?? 'All'),
-              const SizedBox(height: 16),
-              // With a single drawer only + is left: there is nothing to choose.
-              DrawerPills(
-                drawers: vm.drawers,
-                selectedId: vm.selected?.id,
-                showDrawers: vm.showPills,
-                onSelected: vm.select,
-                onLongPress: (d) => _openDrawer(context, d),
-              ),
-              const SizedBox(height: 8),
-              Expanded(child: _list(context)),
-            ],
-          ),
+          builder: (context, _) => _list(context),
         ),
       ),
     );
   }
 
+  /// The date, the view's name and the pills: they scroll with the papers.
+  Widget _top(BuildContext context) => Column(
+    children: [
+      const SizedBox(height: 12),
+      FeedHeader(today: vm.now(), title: vm.selected?.name ?? 'All'),
+      const SizedBox(height: 16),
+      // With a single drawer only + is left: there is nothing to choose.
+      DrawerPills(
+        drawers: vm.drawers,
+        selectedId: vm.selected?.id,
+        showDrawers: vm.showPills,
+        onSelected: vm.select,
+        onLongPress: (d) => _openDrawer(context, d),
+      ),
+      const SizedBox(height: 8),
+    ],
+  );
+
   Widget _list(BuildContext context) {
     final papers = vm.papers;
     // A feed with no paper shows its state in place of the list.
     final state = papers.isEmpty ? _emptyState() : null;
+    // Clear of the floating nav bar, which the Scaffold counts as padding.
+    final bottom = MediaQuery.paddingOf(context).bottom + 24;
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
-        // Near the bottom; a failed page waits for Retry.
-        if (n.metrics.extentAfter < 600 && vm.error == null) {
+        // Near the bottom of the papers, not the end of the pills' row; a
+        // failed page waits for Retry.
+        if (n.depth == 0 && n.metrics.extentAfter < 600 && vm.error == null) {
           vm.loadMore();
         }
         return false;
@@ -83,12 +90,14 @@ class _FeedScreenState extends State<FeedScreen> {
           // Pull to refresh works even when the list is short or empty.
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            // Under the pills, scrolling away with the papers.
-            if (vm.showPills) SliverToBoxAdapter(child: _header(context)),
+            SliverToBoxAdapter(child: _top(context)),
             if (state != null)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: Padding(padding: _side, child: state),
+                child: Padding(
+                  padding: _side.copyWith(bottom: bottom),
+                  child: state,
+                ),
               )
             else ...[
               SliverPadding(
@@ -104,7 +113,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               ),
               SliverPadding(
-                padding: _side.add(const EdgeInsets.only(top: 16, bottom: 24)),
+                padding: _side.copyWith(top: 16, bottom: bottom),
                 sliver: SliverToBoxAdapter(child: _footer(context)),
               ),
             ],
@@ -168,20 +177,6 @@ class _FeedScreenState extends State<FeedScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PaperScreen(paper: paper, drawers: vm.drawersOf(paper)),
-      ),
-    );
-  }
-
-  /// The selected drawer's prompt, or how many drawers All gathers.
-  Widget _header(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Text(
-        vm.selected?.prompt ?? '${vm.drawers.length} drawers',
-        style: theme.textTheme.bodyMedium!.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
       ),
     );
   }
