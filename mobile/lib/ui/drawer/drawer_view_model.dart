@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/api/butine_api.dart';
 import '../../data/repositories/drawer_repository.dart';
 import '../../data/repositories/feed_repository.dart';
+import '../paper/paper_display.dart';
 
 /// How many papers « Latest papers » shows.
 const latestPapersCount = 3;
@@ -22,8 +23,8 @@ class DrawerViewModel extends ChangeNotifier {
   final DrawerOut drawer;
   final DateTime Function() now;
 
-  /// The drawer's first matches in the order the server sets, null until
-  /// read. Only a ready drawer reads them: a pending one has none yet, a
+  /// The drawer's newest matches, newest first, null until read. The
+  /// server puts the lead top picks first: they are sorted back by date. Only a ready drawer reads them: a pending one has none yet, a
   /// frozen one shows none.
   List<FeedPaperOut>? latest;
   bool loadingLatest = false;
@@ -43,7 +44,9 @@ class DrawerViewModel extends ChangeNotifier {
         asOf: now(),
         drawerId: drawer.id,
       );
-      latest = page.take(latestPapersCount).toList();
+      latest = ([...page]..sort((a, b) => b.date.compareTo(a.date)))
+          .take(latestPapersCount)
+          .toList();
     } catch (e) {
       latestError = e;
     } finally {

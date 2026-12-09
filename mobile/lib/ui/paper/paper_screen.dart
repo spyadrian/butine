@@ -6,10 +6,10 @@ import '../core/components.dart';
 import '../core/theme.dart';
 import 'drawer_tag.dart';
 import 'key_figures.dart';
-import 'paper_kicker.dart';
+import 'paper_display.dart';
 
 /// One paper in full, from the card's data: no network call. Its headline
-/// leads, the original title under it; the title alone until it has one
+/// leads, the original title under it; the title alone until it has one.
 /// A top pick shows its key figures under the titles
 /// (design/mockups/paper.html).
 class PaperScreen extends StatelessWidget {
@@ -34,9 +34,8 @@ class PaperScreen extends StatelessWidget {
     final s = theme.colorScheme;
     final ui = theme.textTheme.bodyMedium!;
     final meta = ui.copyWith(fontSize: 13, color: s.onSurfaceVariant);
-    final date = paper.publishedAt.asString ?? paper.fetchedAt;
-    final kicker = paperKicker(paper);
-    final headline = paper.headline.asString;
+    final kicker = paper.kicker;
+    final original = paper.originalTitle;
     return Scaffold(
       backgroundColor: s.surface,
       body: SafeArea(
@@ -69,7 +68,7 @@ class PaperScreen extends StatelessWidget {
             const SizedBox(height: 16),
             if (kicker != null) ...[Kicker(kicker), const SizedBox(height: 8)],
             Text(
-              headline ?? paper.title,
+              paper.displayTitle,
               style: ui.copyWith(
                 fontFamily: paperFontFamily,
                 fontWeight: FontWeight.w600,
@@ -79,10 +78,10 @@ class PaperScreen extends StatelessWidget {
                 color: s.onSurface,
               ),
             ),
-            if (headline != null) ...[
+            if (original != null) ...[
               const SizedBox(height: 16),
               Text(
-                paper.title,
+                original,
                 style: ui.copyWith(
                   fontFamily: paperFontFamily,
                   fontSize: 15,
@@ -101,7 +100,7 @@ class PaperScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               '${paper.source} · '
-              '${MaterialLocalizations.of(context).formatShortDate(date)}',
+              '${MaterialLocalizations.of(context).formatShortDate(paper.date)}',
               style: meta,
             ),
             if (drawers.isNotEmpty) ...[

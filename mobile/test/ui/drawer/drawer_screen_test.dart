@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import '../feed/feed_test.dart' show FakeFeedRepository, drawer;
+import '../feed/feed_test.dart' show FakeFeedRepository, drawer, served;
 import 'new_drawer_test.dart' show FakeDrawerRepository;
 
 void main() {
@@ -61,6 +61,35 @@ void main() {
     }
     expect(find.text('Paper 3'), findsNothing);
     expect(feed.drawerIds, [1]);
+  });
+
+  testWidgets('an older lead pick does not push out newer matches', (
+    tester,
+  ) async {
+    /// paper(i) published [day] days into November, or only fetched then.
+    FeedPaperOut on(int i, int day, {bool lead = false, bool fetched = false}) =>
+        FeedPaperOut.fromJson({
+          ...served(i, lead: lead).toJson(),
+          'published_at': fetched ? null : '2026-11-${day}T00:00:00Z',
+          'fetched_at': '2026-11-${day}T06:00:00Z',
+        });
+    // The server puts the lead first, then the newest.
+    final feed = FakeFeedRepository(0)
+      ..served = [
+        on(0, 10, lead: true),
+        on(1, 14),
+        on(2, 13, fetched: true),
+        on(3, 12),
+        on(4, 11),
+      ];
+    await pumpDrawer(tester, FakeDrawerRepository(), feed: feed);
+
+    expect(
+      tester
+          .widgetList<PaperCard>(find.byType(PaperCard))
+          .map((c) => c.paper.externalId),
+      ['p1', 'p2', 'p3'],
+    );
   });
 
   testWidgets('a ready drawer shows its name, state and prompt', (

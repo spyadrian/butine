@@ -6,7 +6,7 @@ import '../core/relative_date.dart';
 import '../core/theme.dart';
 import '../paper/drawer_tag.dart';
 import '../paper/key_figures.dart';
-import '../paper/paper_kicker.dart';
+import '../paper/paper_display.dart';
 
 /// A paper of a list: its kicker, its headline (the title until it has
 /// one), then how long ago it came out.
@@ -38,16 +38,14 @@ class PaperCard extends StatelessWidget {
     final theme = Theme.of(context);
     final s = theme.colorScheme;
     final big = paper.topPick;
-    // Some papers have no publication date: fall back to when Butine read them.
-    final date = paper.publishedAt.asString ?? paper.fetchedAt;
-    final kicker = paperKicker(paper);
-    final headline = paper.headline.asString;
+    final kicker = paper.kicker;
+    final original = paper.originalTitle;
     final gap = SizedBox(height: big ? 8 : 5);
     final meta = Text(
       [
-        relativeDate(date, now: now ?? DateTime.now()),
+        relativeDate(paper.date, now: now ?? DateTime.now()),
         if (paper.hasCode.asBoolean ?? false) 'Code available',
-        if (big && paper.authors.isNotEmpty) _shortAuthors(paper.authors),
+        if (big && paper.authors.isNotEmpty) paper.shortAuthors,
       ].join(' · '),
       maxLines: big ? 1 : null,
       overflow: big ? TextOverflow.ellipsis : null,
@@ -63,7 +61,7 @@ class PaperCard extends StatelessWidget {
         children: [
           if (kicker != null) ...[Kicker(kicker), gap],
           Text(
-            headline ?? paper.title,
+            paper.displayTitle,
             style: TextStyle(
               fontFamily: paperFontFamily,
               fontSize: big ? 22 : 17,
@@ -81,9 +79,9 @@ class PaperCard extends StatelessWidget {
             ),
             gap,
           ],
-          if (big && headline != null) ...[
+          if (big && original != null) ...[
             Text(
-              paper.title,
+              original,
               style: TextStyle(
                 fontFamily: paperFontFamily,
                 fontSize: 13,
@@ -112,12 +110,4 @@ class PaperCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// « Chen, Müller, Rossi »: the last names of the first three authors.
-String _shortAuthors(List<String> authors) {
-  final names = [
-    for (final a in authors.take(3)) a.trim().split(RegExp(r'\s+')).last,
-  ].join(', ');
-  return authors.length > 3 ? '$names et al.' : names;
 }
